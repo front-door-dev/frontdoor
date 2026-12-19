@@ -1,18 +1,22 @@
 name: Release
 
+# Publishes every package version in this repo that isn't on npm yet.
+# Versions are bumped upstream and arrive with each sync, so this workflow
+# never opens PRs or changes versions itself.
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency: release-${{ github.ref }}
 
 permissions:
-  contents: write
-  pull-requests: write
-  id-token: write # npm provenance
+  contents: write # push the release tags
+  id-token: write # npm trusted publishing and provenance
 
 jobs:
   release:
+    if: github.repository == 'front-door-dev/frontdoor'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,13 +26,14 @@ jobs:
           node-version: 22
           cache: pnpm
           registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && pnpm test
-      # Opens a "Version packages" PR; merging it publishes to npm.
-      - uses: changesets/action@v1
-        with:
-          publish: pnpm changeset publish
+      - name: Publish versions not yet on npm
+        run: pnpm changeset publish
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # Optional: without it, npm uses trusted publishing (OIDC).
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
+      - run: git push origin --tags

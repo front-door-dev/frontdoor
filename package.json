@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "e2e": "turbo run e2e",
     "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
     "release": "turbo run build && changeset publish",
     "bench": "pnpm --filter @front-door/bench build && pnpm --filter sample-flights bench"
   },
