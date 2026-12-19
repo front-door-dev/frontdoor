@@ -1,0 +1,52 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "SkyBook",
+    "identifier": "skybook.example"
+  },
+  "entries": [
+    {
+      "identifier": "urn:frontdoor:skybook.example:webmcp",
+      "displayName": "SkyBook (in-browser tools)",
+      "description": "Book flights",
+      "mediaType": "application/vnd.frontdoor.webmcp+json",
+      "url": "https://skybook.example/",
+      "representativeQueries": [
+        "Find a flight from TLV to JFK next Friday",
+        "Book the cheapest nonstop flight"
+      ],
+      "capabilities": [
+        {
+          "name": "search_flights",
+          "description": "Search flights by origin, destination and date",
+          "route": "/"
+        },
+        {
+          "name": "book_flight",
+          "description": "Submit the checkout form and pay for the booking",
+          "route": "/checkout/:flightId",
+          "requiresConfirmation": true
+        }
+      ]
+    },
+    {
+      "identifier": "urn:frontdoor:skybook.example:bridge",
+      "displayName": "SkyBook (headless JSON/diff bridge)",
+      "mediaType": "application/vnd.frontdoor.bridge+json",
+      "url": "https://skybook.example/.well-known/frontdoor/manifest.json",
+      "capabilities": [
+        {
+          "name": "search_flights",
+          "description": "Search flights by origin, destination and date",
+          "route": "/"
+        },
+        {
+          "name": "book_flight",
+          "description": "Submit the checkout form and pay for the booking",
+          "route": "/checkout/:flightId",
+          "requiresConfirmation": true
+        }
+      ]
+    }
+  ]
+}

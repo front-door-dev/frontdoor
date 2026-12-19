@@ -1,0 +1,138 @@
+import MagicString from 'magic-string';
+import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
+import { AI_CATALOG_PATH, generateAiCatalog, MANIFEST_PATH } from '@front-door/core';
+import { analyzeProject, type AnalysisResult } from './analyze';
+import { toPosix } from './files';
+import type { FrontdoorOptions } from './options';
+
+export const MANIFEST_MODULE_ID = 'virtual:frontdoor/manifest';
+const RESOLVED_MANIFEST_ID = '\0' + MANIFEST_MODULE_ID;
+/** Custom HMR event carrying the new manifest whenever extraction output changes in dev. */
+export const FRONTDOOR_HMR_EVENT = 'frontdoor:update';
+const SOURCE_RE = /\.(tsx?|jsx?|mts|mjs)$/;
+
+const cleanId = (id: string) => toPosix(id.split('?')[0]!);
+
+/**
+ * Frontdoor Vite plugin: compiles a React app's routes, forms and actions into
+ * the Frontdoor IR at build time (before minification), tags interactive
+ * elements with `data-fd-id`, and publishes the manifest and ai-catalog.
+ */
+export function frontdoor(options: FrontdoorOptions = {}): Plugin {
+  let root = toPosix(process.cwd());
+  let config: ResolvedConfig | undefined;
+  let result: AnalysisResult | undefined;
+  let analyzing: Promise<AnalysisResult | undefined> | undefined;
+  let server: ViteDevServer | undefined;
+
+  /** Serialized re-analysis; notifies the dev server when the manifest actually changed. */
+  const analyze = (): Promise<AnalysisResult | undefined> => {
+    const prev = analyzing ?? Promise.resolve(undefined);
+    analyzing = prev
+      .catch(() => undefined)
+      .then(async () => {
+        const before = result ? JSON.stringify(result.manifest) : undefined;
+        result = await analyzeProject(root, options);
+        if (server && before !== undefined && before !== JSON.stringify(result.manifest)) notify(server, result);
+        return result;
+      });
+    return analyzing;
+  };
+
+  const notify = (srv: ViteDevServer, r: AnalysisResult) => {
+    const mod = srv.moduleGraph.getModuleById(RESOLVED_MANIFEST_ID);
+    if (mod) srv.moduleGraph.invalidateModule(mod);
+    srv.ws.send({ type: 'custom', event: FRONTDOOR_HMR_EVENT, data: r.manifest });
+    srv.config.logger.info(`[frontdoor] manifest updated: ${r.manifest.routes.length} routes, ${r.manifest.actions.length} actions`, { timestamp: true });
+  };
+
+  const catalogJson = () => JSON.stringify(generateAiCatalog(result!.manifest, { origin: options.origin }), null, 2);
+  const manifestJson = () => JSON.stringify(result!.manifest, null, 2);
+
+  return {
+    name: 'frontdoor',
+    enforce: 'pre',
+
+    configResolved(c) {
+      config = c;
+      root = toPosix(c.root);
+    },
+
+    async buildStart() {
+      const r = (await analyze())!;
+      for (const d of r.diagnostics) {
+        const msg = `[frontdoor] ${d.message}${d.source ? ` (${d.source.file}:${d.source.line})` : ''}`;
+        if (d.level === 'error' && options.strict) this.error(msg);
+        else this.warn(msg);
+      }
+    },
+
+    resolveId(id) {
+      return id === MANIFEST_MODULE_ID ? RESOLVED_MANIFEST_ID : null;
+    },
+
+    async load(id) {
+      if (id !== RESOLVED_MANIFEST_ID) return null;
+      await analyzing;
+      return [
+        `const manifest = ${JSON.stringify(result?.manifest)};`,
+        'export default manifest;',
+        'const listeners = new Set();',
+        '/** Live manifest updates in dev (pass to <FrontdoorProvider subscribe>). */',
+        'export function subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }',
+        `if (import.meta.hot) import.meta.hot.on(${JSON.stringify(FRONTDOOR_HMR_EVENT)}, (m) => { for (const l of listeners) l(m); });`,
+      ].join('\n');
+    },
+
+    async transform(code, rawId) {
+      const id = cleanId(rawId);
+      if (!/\.[jt]sx$/.test(id)) return null;
+      await analyzing;
+      if (!result) return null;
+      const known = result.project.modules.get(id);
+      if (!known) return null;
+      // Source changed since the last analysis (e.g. dev edit): re-analyze so offsets and ids match.
+      if (known.code !== code) {
+        await analyze();
+        const fresh = result.project.modules.get(id);
+        if (!fresh || fresh.code !== code) return null;
+      }
+      const injections = result.injections.filter((i) => i.file === id).sort((a, b) => a.pos - b.pos);
+      if (injections.length === 0) return null;
+      const s = new MagicString(code);
+      for (const inj of injections) s.appendLeft(inj.pos, ` ${inj.attr}`);
+      return { code: s.toString(), map: s.generateMap({ hires: true, source: id, includeContent: true }) };
+    },
+
+    generateBundle() {
+      if (!result || config?.build.ssr) return;
+      this.emitFile({ type: 'asset', fileName: AI_CATALOG_PATH.slice(1), source: catalogJson() });
+      this.emitFile({ type: 'asset', fileName: MANIFEST_PATH.slice(1), source: manifestJson() });
+    },
+
+    configureServer(srv) {
+      server = srv;
+      const srcRoots = (options.srcDirs ?? ['src']).map((d) => `${root}/${d}/`);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const onFs = (file: string) => {
+        const f = toPosix(file);
+        if (!SOURCE_RE.test(f) || !srcRoots.some((r) => f.startsWith(r)) || f.includes('/node_modules/')) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => void analyze(), 60);
+      };
+      srv.watcher.on('add', onFs);
+      srv.watcher.on('change', onFs);
+      srv.watcher.on('unlink', onFs);
+      srv.middlewares.use(async (req, res, next) => {
+        const path = req.url?.split('?')[0];
+        if (path !== AI_CATALOG_PATH && path !== MANIFEST_PATH) return next();
+        await analyzing;
+        if (!result) return next();
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.end(path === AI_CATALOG_PATH ? catalogJson() : manifestJson());
+      });
+    },
+  };
+}

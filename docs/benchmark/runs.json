@@ -1,0 +1,119 @@
+[
+  {
+    "arm": "frontdoor",
+    "task": "tlv-jfk-nonstop",
+    "success": true,
+    "turns": 8,
+    "tokens": {
+      "input": 21389,
+      "output": 255,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "estimated": true
+  },
+  {
+    "arm": "frontdoor",
+    "task": "tlv-lhr-2pax",
+    "success": true,
+    "turns": 9,
+    "tokens": {
+      "input": 24339,
+      "output": 273,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "estimated": true
+  },
+  {
+    "arm": "frontdoor",
+    "task": "tlv-cdg-flex",
+    "success": true,
+    "turns": 9,
+    "tokens": {
+      "input": 24186,
+      "output": 273,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "estimated": true
+  },
+  {
+    "arm": "baseline-aria",
+    "task": "tlv-jfk-nonstop",
+    "success": true,
+    "turns": 24,
+    "tokens": {
+      "input": 269176,
+      "output": 672,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "estimated": true
+  },
+  {
+    "arm": "baseline-aria",
+    "task": "tlv-lhr-2pax",
+    "success": true,
+    "turns": 24,
+    "tokens": {
+      "input": 330987,
+      "output": 668,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "estimated": true
+  },
+  {
+    "arm": "baseline-aria",
+    "task": "tlv-cdg-flex",
+    "success": true,
+    "turns": 24,
+    "tokens": {
+      "input": 331129,
+      "output": 670,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "estimated": true
+  },
+  {
+    "arm": "baseline-html",
+    "task": "tlv-jfk-nonstop",
+    "success": true,
+    "turns": 24,
+    "tokens": {
+      "input": 539012,
+      "output": 659,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "estimated": true
+  },
+  {
+    "arm": "baseline-html",
+    "task": "tlv-lhr-2pax",
+    "success": true,
+    "turns": 24,
+    "tokens": {
+      "input": 689368,
+      "output": 659,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "estimated": true
+  },
+  {
+    "arm": "baseline-html",
+    "task": "tlv-cdg-flex",
+    "success": true,
+    "turns": 24,
+    "tokens": {
+      "input": 689489,
+      "output": 658,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "estimated": true
+  }
+]

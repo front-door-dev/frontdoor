@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontdoor: FastAPI for the agentic web</title>
+<meta name="description" content="Frontdoor compiles your React app into typed WebMCP tools for AI agents. No hand-written hooks.">
+<style>
+  :root { --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --brand:#1d4ed8; --bg:#f8fafc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.6 system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); background:#fff; }
+  main, header, footer { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header { display:flex; justify-content:space-between; align-items:center; padding-top:20px; }
+  header a { color:var(--muted); text-decoration:none; margin-left:20px; }
+  .logo { font-weight:800; font-size:20px; color:var(--ink); margin:0; }
+  .hero { padding: 72px 0 40px; }
+  h1 { font-size: clamp(34px, 6vw, 56px); line-height:1.08; margin:0 0 18px; letter-spacing:-.02em; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 680px; }
+  .cta { display:inline-block; margin-top:24px; background:var(--brand); color:#fff; padding:12px 20px; border-radius:10px; text-decoration:none; font-weight:600; }
+  section { padding: 40px 0; border-top:1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 16px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .card { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+  .card h3 { margin:0 0 6px; font-size:18px; }
+  .card p { margin:0; color:var(--muted); font-size:15px; }
+  pre { background:#0f172a; color:#e2e8f0; padding:16px 18px; border-radius:12px; overflow:auto; font-size:14px; line-height:1.5; }
+  .bench img { width:100%; max-width:760px; border:1px solid var(--line); border-radius:12px; }
+  .note { font-size:14px; color:var(--muted); }
+  form { display:grid; gap:12px; max-width:520px; }
+  label { display:grid; gap:4px; font-weight:600; font-size:15px; }
+  input, select, textarea { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  .check { display:flex; gap:8px; align-items:center; font-weight:400; }
+  .check input { width:auto; }
+  button { font:inherit; font-weight:600; background:var(--brand); color:#fff; border:0; border-radius:10px; padding:12px 20px; cursor:pointer; justify-self:start; }
+  [role=status] { font-weight:600; }
+  footer { padding: 32px 24px 48px; color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <p class="logo">frontdoor</p>
+  <nav><a href="#how">How it works</a><a href="#benchmark">Benchmark</a><a href="#join">Design partners</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <h1>Your React app is already an API for agents.</h1>
+    <p class="lede">Frontdoor compiles your routes, forms and buttons into typed
+      <strong>WebMCP</strong> tools at build time. You write no hooks and no separate API,
+      your app's own validation still applies, and a human approves anything risky.</p>
+    <a class="cta" href="#join">Become a design partner</a>
+  </div>
+
+  <section id="how">
+    <h2>Three changes. That's the integration.</h2>
+<pre><code>// vite.config.ts
+plugins: [frontdoor({ app: { name: 'SkyBook' } }), react()]
+
+// main.tsx
+&lt;FrontdoorProvider manifest={manifest} subscribe={subscribe}&gt;
+  &lt;RouterProvider router={router} /&gt;
+&lt;/FrontdoorProvider&gt;
+
+// the one button that needs a human
+&lt;button data-frontdoor-confirm="Pay for this booking?"&gt;Confirm and pay&lt;/button&gt;</code></pre>
+    <div class="grid">
+      <div class="card"><h3>Typed tools from your UI</h3><p>React Router routes, React Hook Form + Zod schemas and click handlers become WebMCP tools, scoped to the page they live on.</p></div>
+      <div class="card"><h3>Diffs, not page dumps</h3><p>Every tool result carries a compact diff of what changed, so agents stop re-reading your whole page.</p></div>
+      <div class="card"><h3>Guardrails in markup</h3><p><code>data-frontdoor-confirm</code> puts a human in the loop. <code>data-frontdoor-ignore</code> keeps elements away from agents.</p></div>
+      <div class="card"><h3>Discoverable</h3><p><code>/.well-known/ai-catalog.json</code> tells agents what your app can do. A JSON bridge works today, before browsers ship WebMCP.</p></div>
+    </div>
+  </section>
+
+  <section id="benchmark" class="bench">
+    <h2>13.6× fewer tokens than accessibility-tree agents</h2>
+    <p>The same booking tasks with the same agent loop, on our sample flight app. Every arm completed every task.</p>
+    <img src="benchmark.svg" alt="Bar chart: Frontdoor about 24 thousand tokens, accessibility-tree agent about 332 thousand, raw HTML agent about 690 thousand.">
+    <p class="note">Scripted, reproducible benchmark with estimated token counts. Live-model results will be published with the release.</p>
+  </section>
+
+  <section id="join">
+    <h2>Design partners</h2>
+    <p>We're working with a small group of teams whose React apps have real transactional flows
+      (booking, checkout, onboarding, admin). You get hands-on integration help, and we learn
+      what agents need to do in your product.</p>
+    <form id="signup" data-endpoint="">
+      <label>Work email <input type="email" name="email" required autocomplete="email"></label>
+      <label>Company <input name="company" required autocomplete="organization"></label>
+      <label>Your stack
+        <select name="stack">
+          <option>React + Vite</option><option>Next.js</option><option>Other React</option><option>Not React</option>
+        </select>
+      </label>
+      <label>What should agents be able to do in your app? <textarea name="useCase" rows="3"></textarea></label>
+      <label class="check"><input type="checkbox" name="partner" checked> I'd like a 30-minute design-partner call</label>
+      <button type="submit">Join the waitlist</button>
+      <p role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</main>
+<footer>Frontdoor is open source (MIT). © 2026 Frontdoor contributors.</footer>
+<script>
+  // Set data-endpoint to the form backend before deploying (see site/README.md).
+  // Until then nothing is sent anywhere.
+  const form = document.getElementById('signup');
+  const status = form.querySelector('[role=status]');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const endpoint = form.dataset.endpoint;
+    if (!endpoint) { status.textContent = 'Signups open soon. Thanks for your interest!'; return; }
+    const res = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(form))) }).catch(() => null);
+    status.textContent = res && res.ok ? "Thanks, you're on the list. We'll be in touch." : 'Something went wrong. Please try again.';
+    if (res && res.ok) form.reset();
+  });
+</script>
+</body>
+</html>

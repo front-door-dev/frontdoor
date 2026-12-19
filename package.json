@@ -1,0 +1,36 @@
+{
+  "name": "frontdoor-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint .",
+    "e2e": "turbo run e2e",
+    "changeset": "changeset",
+    "release": "turbo run build && changeset publish",
+    "bench": "pnpm --filter @front-door/bench build && pnpm --filter sample-flights bench"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.31.1",
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.39.5",
+    "globals": "^17.0.0",
+    "tsup": "^8.5.1",
+    "turbo": "^2.11.17",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^3.2.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "name": "search_flights",
+    "description": "Search flights by origin, destination and date",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "string",
+          "description": "IATA code",
+          "minLength": 3,
+          "maxLength": 3
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "origin",
+        "destination",
+        "date"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false
+    },
+    "declarative": {
+      "toolname": "search_flights",
+      "tooldescription": "Search flights by origin, destination and date"
+    }
+  },
+  {
+    "name": "book_flight",
+    "description": "Submit the checkout form and pay for the booking (requires user confirmation: Confirm booking and payment?)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        }
+      },
+      "required": [
+        "fullName",
+        "email"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false
+    },
+    "declarative": {
+      "toolname": "book_flight",
+      "tooldescription": "Submit the checkout form and pay for the booking (requires user confirmation: Confirm booking and payment?)"
+    }
+  }
+]

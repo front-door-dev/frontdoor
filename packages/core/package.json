@@ -1,0 +1,49 @@
+{
+  "name": "@front-door/core",
+  "version": "0.1.0-alpha.0",
+  "description": "Framework-agnostic IR and open-standard emitters (WebMCP, ai-catalog.json, JSON/diff bridge) for agent-ready websites.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean --sourcemap --tsconfig tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "fast-check": "^5.0.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/front-door-dev/frontdoor.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/front-door-dev/frontdoor#readme",
+  "bugs": {
+    "url": "https://github.com/front-door-dev/frontdoor/issues"
+  },
+  "keywords": [
+    "webmcp",
+    "ai-agents",
+    "mcp",
+    "agent-ready",
+    "ai-catalog"
+  ]
+}

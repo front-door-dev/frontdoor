@@ -1,0 +1,52 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "SkyBook",
+    "identifier": "skybook"
+  },
+  "entries": [
+    {
+      "identifier": "urn:frontdoor:skybook:webmcp",
+      "displayName": "SkyBook (in-browser tools)",
+      "description": "Book flights",
+      "mediaType": "application/vnd.frontdoor.webmcp+json",
+      "url": "/",
+      "representativeQueries": [
+        "Search flights by origin, destination and date",
+        "Submit the checkout form and pay for the booking"
+      ],
+      "capabilities": [
+        {
+          "name": "search_flights",
+          "description": "Search flights by origin, destination and date",
+          "route": "/"
+        },
+        {
+          "name": "book_flight",
+          "description": "Submit the checkout form and pay for the booking",
+          "route": "/checkout/:flightId",
+          "requiresConfirmation": true
+        }
+      ]
+    },
+    {
+      "identifier": "urn:frontdoor:skybook:bridge",
+      "displayName": "SkyBook (headless JSON/diff bridge)",
+      "mediaType": "application/vnd.frontdoor.bridge+json",
+      "url": "/.well-known/frontdoor/manifest.json",
+      "capabilities": [
+        {
+          "name": "search_flights",
+          "description": "Search flights by origin, destination and date",
+          "route": "/"
+        },
+        {
+          "name": "book_flight",
+          "description": "Submit the checkout form and pay for the booking",
+          "route": "/checkout/:flightId",
+          "requiresConfirmation": true
+        }
+      ]
+    }
+  ]
+}
