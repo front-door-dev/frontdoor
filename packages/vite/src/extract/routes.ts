@@ -32,6 +32,7 @@ interface RouteNode {
 
 const ROUTER_FACTORIES = new Set(['createBrowserRouter', 'createHashRouter', 'createMemoryRouter', 'createStaticRouter', 'useRoutes']);
 const FROM_ELEMENTS = new Set(['createRoutesFromElements', 'createRoutesFromChildren']);
+const ROUTER_WRAPPERS = new Set(['Outlet', 'Suspense', 'Fragment', 'StrictMode']);
 
 export function joinPath(base: string, path: string): string {
   const joined = path.startsWith('/') ? path : `${base.replace(/\/$/, '')}/${path}`;
@@ -119,10 +120,36 @@ class RouteExtractor {
     return undefined;
   }
 
-  private elementComponent(file: string, el: t.Node | undefined): ComponentRef | undefined {
-    if (el?.type !== 'JSXElement') return undefined;
+  /**
+   * The page component a route element renders. Sees through helper calls
+   * (`page(<Checkout/>)`) and wrapper elements (`<RequireAuth><Trips/></RequireAuth>`,
+   * `<Suspense>`): the innermost component wins, since that is the page.
+   */
+  private elementComponent(file: string, node: t.Node | undefined): ComponentRef | undefined {
+    if (!node) return undefined;
+    const el = unwrapExpression(node);
+    if (el.type === 'CallExpression') {
+      for (const arg of el.arguments) {
+        const c = this.elementComponent(file, arg);
+        if (c) return c;
+      }
+      return undefined;
+    }
+    if (el.type === 'JSXFragment') return this.childComponent(file, el.children);
+    if (el.type !== 'JSXElement') return undefined;
+    const inner = this.childComponent(file, el.children);
+    if (inner) return inner;
     const n = el.openingElement.name;
-    return n.type === 'JSXIdentifier' && /^[A-Z]/.test(n.name) ? this.component(file, n.name) : undefined;
+    return n.type === 'JSXIdentifier' && /^[A-Z]/.test(n.name) && !ROUTER_WRAPPERS.has(n.name) ? this.component(file, n.name) : undefined;
+  }
+
+  private childComponent(file: string, children: t.JSXElement['children']): ComponentRef | undefined {
+    for (const c of children) {
+      const node = c.type === 'JSXExpressionContainer' ? (c.expression.type === 'JSXEmptyExpression' ? undefined : c.expression) : c.type === 'JSXElement' || c.type === 'JSXFragment' ? c : undefined;
+      const found = this.elementComponent(file, node);
+      if (found) return found;
+    }
+    return undefined;
   }
 
   private handle(node: t.Node | undefined): { title?: string; description?: string } {

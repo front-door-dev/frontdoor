@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "e2e": "playwright test",
     "bench": "playwright test -c playwright.bench.config.ts",
-    "demo:record": "playwright test -c playwright.demo.config.ts"
+    "demo:record": "playwright test -c playwright.demo.config.ts",
+    "demo:promo": "node demo/promo/render.mjs"
   },
   "msw": {
     "workerDirectory": [

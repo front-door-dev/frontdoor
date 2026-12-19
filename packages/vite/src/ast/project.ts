@@ -4,6 +4,7 @@ import { parse, type ParserPlugin } from '@babel/parser';
 import type * as t from '@babel/types';
 import type { Diagnostic } from '@front-door/core';
 import { toPosix } from '../files';
+import { applyAliases, type ImportAlias } from '../aliases';
 
 /** A symbol resolved to its declaration inside the project. */
 export interface LocalSymbol {
@@ -76,7 +77,11 @@ export class Project {
   readonly modules = new Map<string, ModuleInfo>();
   readonly diagnostics: Diagnostic[] = [];
 
-  constructor(readonly root: string) {}
+  constructor(
+    readonly root: string,
+    /** Import aliases (Vite `resolve.alias`, tsconfig `paths`), e.g. `@/` → `<root>/src/`. */
+    readonly aliases: readonly ImportAlias[] = [],
+  ) {}
 
   async load(files: string[]): Promise<void> {
     await Promise.all(files.map(async (f) => this.addSource(f, await readFile(f, 'utf8'))));
@@ -116,8 +121,11 @@ export class Project {
 
   /** Resolve a relative import specifier to a loaded module path; undefined for packages/unknown files. */
   resolveImport(from: string, spec: string): string | undefined {
-    if (!spec.startsWith('.') && !spec.startsWith('/')) return undefined;
-    const base = spec.startsWith('/') ? posix.join(toPosix(this.root), spec) : posix.join(posix.dirname(toPosix(from)), spec);
+    spec = toPosix(applyAliases(spec, this.aliases));
+    const root = toPosix(this.root);
+    const absolute = /^[A-Za-z]:\//.test(spec) || (spec.startsWith('/') && spec.startsWith(`${root}/`));
+    if (!absolute && !spec.startsWith('.') && !spec.startsWith('/')) return undefined;
+    const base = absolute ? spec : spec.startsWith('/') ? posix.join(root, spec) : posix.join(posix.dirname(toPosix(from)), spec);
     const stripped = base.replace(/\.(js|jsx|mjs)$/, '');
     const candidates = [base, ...EXTENSIONS.map((e) => stripped + e), ...EXTENSIONS.map((e) => `${base}/index${e}`)];
     return candidates.find((c) => this.modules.has(c));

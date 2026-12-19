@@ -6,6 +6,10 @@ source before minification and extracts:
 - **Routes** from React Router (`createBrowserRouter`, `<Routes>`, nested, lazy, cross-file).
 - **Forms** from React Hook Form + `zodResolver(schema)`; the schema becomes the tool's JSON Schema input.
 - **Actions** from `onClick` / `onSubmit` on interactive elements, named from their accessible labels.
+  This includes component-kit wrappers that spread their props onto a native element
+  (`<Button onClick>` from `<button {...props}>`), and `onChange` controls (checkboxes, radios,
+  ranges, selects), which become typed `input` tools. Path aliases from `resolve.alias` and tsconfig
+  `paths` (`@/components/...`) are followed.
   List items get a `key` input.
 
 It then publishes them as:

@@ -60,3 +60,28 @@ describe('Project (Babel module graph)', () => {
     expect(p.resolveBinding(`${REEXPORT}/src/user.ts`, 'nope')).toBeUndefined();
   });
 });
+
+describe('import aliases', () => {
+  it('resolves Vite resolve.alias entries (string and RegExp) and absolute replacements', () => {
+    const p = new Project('/app', [
+      { find: '@', replacement: '/src' },
+      { find: /^~ui\/(.*)$/, replacement: '/app/src/ui/$1' },
+    ]);
+    p.addSource('/app/src/ui/Button.tsx', 'export const Button = () => null;');
+    p.addSource('/app/src/a.tsx', "import { Button } from '@/ui/Button'; import { Button as B } from '~ui/Button'; import x from '@scope/pkg';");
+    expect(p.resolveBinding('/app/src/a.tsx', 'Button')).toMatchObject({ file: '/app/src/ui/Button.tsx', name: 'Button' });
+    expect(p.resolveBinding('/app/src/a.tsx', 'B')).toMatchObject({ file: '/app/src/ui/Button.tsx', name: 'Button' });
+    expect(p.resolveBinding('/app/src/a.tsx', 'x')).toMatchObject({ external: '@scope/pkg' });
+  });
+
+  it('reads tsconfig compilerOptions.paths', async () => {
+    const { tsconfigAliases } = await import('../src/aliases');
+    const aliases = tsconfigAliases('/app', { compilerOptions: { baseUrl: '.', paths: { '@/*': ['./src/*'], '#config': ['src/config.ts'] } } });
+    const p = new Project('/app', aliases);
+    p.addSource('/app/src/ui/Button.tsx', 'export const Button = () => null;');
+    p.addSource('/app/src/config.ts', 'export const c = 1;');
+    p.addSource('/app/src/a.tsx', "import { Button } from '@/ui/Button'; import { c } from '#config';");
+    expect(p.resolveBinding('/app/src/a.tsx', 'Button')).toMatchObject({ file: '/app/src/ui/Button.tsx' });
+    expect(p.resolveBinding('/app/src/a.tsx', 'c')).toMatchObject({ file: '/app/src/config.ts' });
+  });
+});

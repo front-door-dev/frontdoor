@@ -33,7 +33,8 @@ describe('extractActions', () => {
 
     expect(a.pay_now).toMatchObject({ kind: 'click', routeId: 'route:/pay/:orderId', guardrails: { confirm: true, confirmMessage: 'Charge the card?' } });
     expect(a.pay_now!.inputSchema).toEqual({ type: 'object', properties: {}, additionalProperties: false });
-    expect(a.cancel_order).toMatchObject({ kind: 'click', guardrails: { confirm: false } });
+    // no attribute, but "Cancel order" has consequences: guarded by default
+    expect(a.cancel_order).toMatchObject({ kind: 'click', guardrails: { confirm: true } });
 
     // list items: key param, enum when the mapped array is static
     expect(a.set_cat).toMatchObject({ routeId: 'route:/products', inputSchema: { properties: { key: { type: 'string', enum: ['shoes', 'hats'] } }, required: ['key'] } });

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Frontdoor promo</title>
+<!--
+  Promo video composition. Rendered frame by frame by render.mjs (deterministic:
+  every visual is a pure function of time t, set through window.seek(t)).
+  Open it directly in a browser to preview: it plays in real time.
+  Footage comes from ../../../../demo-out (pnpm demo:record).
+-->
+<style>
+  :root { --bg:#0b1020; --panel:#121a33; --ink:#e8ecf8; --dim:#8a94b3; --accent:#5b8cff; --ok:#22c55e; --bad:#f05252; --mono: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: "Segoe UI", system-ui, sans-serif; }
+  .scene { position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .glow { position:absolute; inset:0; background: radial-gradient(900px 500px at 50% 40%, rgba(91,140,255,.18), transparent 70%); }
+  h1 { max-width: 1500px; font-size: 96px; font-weight: 800; letter-spacing: -2px; text-align: center; line-height: 1.08; }
+  h2 { font-size: 60px; font-weight: 800; letter-spacing: -1px; text-align: center; }
+  .sub { font-size: 34px; color: var(--dim); margin-top: 28px; text-align: center; }
+  .accent { color: var(--accent); }
+  .caret { display:inline-block; width: 6px; height: 84px; background: var(--accent); vertical-align: -10px; margin-left: 8px; }
+
+  /* code scene */
+  .cards { display: flex; flex-direction: column; gap: 26px; margin-top: 50px; width: 1300px; }
+  .card { background: var(--panel); border: 2px solid #1f2a4d; border-radius: 18px; padding: 22px 30px; transition: none; }
+  .card .file { font: 600 22px var(--mono); color: var(--dim); margin-bottom: 10px; }
+  .card pre { font: 30px/1.45 var(--mono); color: #c9d3f2; white-space: pre; }
+  .card .add { background: rgba(34,197,94,.16); color: #b8f5cd; display: inline-block; border-radius: 6px; padding: 0 8px; }
+  .card.on { border-color: var(--ok); box-shadow: 0 0 0 6px rgba(34,197,94,.12); }
+
+  /* tools scene */
+  .tools { display: grid; grid-template-columns: repeat(2, 640px); gap: 16px 30px; margin-top: 46px; }
+  .tool { background: var(--panel); border: 2px solid #1f2a4d; border-radius: 14px; padding: 16px 22px; font: 28px var(--mono); display: flex; justify-content: space-between; align-items: center; }
+  .chip { font: 600 18px "Segoe UI", sans-serif; padding: 4px 12px; border-radius: 999px; background: #1f2a4d; color: var(--dim); }
+  .chip.guard { background: rgba(240,82,82,.18); color: #ffb4b4; }
+
+  /* split scene */
+  #split { justify-content: flex-start; }
+  .split-head { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); z-index: 5; white-space: nowrap; font-size: 32px; font-weight: 800; background: rgba(11,16,32,.92); padding: 12px 28px; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+  .panes { display: flex; gap: 0; width: 1920px; height: 1080px; }
+  .pane { position: relative; width: 960px; height: 1080px; overflow: hidden; }
+  .pane + .pane { border-left: 3px solid #1f2a4d; }
+  .pane video { display: block; width: 960px; height: 1080px; }
+  .tag { position: absolute; bottom: 78px; left: 18px; font: 700 26px "Segoe UI"; padding: 8px 18px; border-radius: 10px; }
+  .tag.left { background: #3b1f2a; color: #ffc2c2; } .tag.right { background: #12301f; color: #bdf5d0; }
+  .done { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); background: var(--ok); color: #04130a; font: 800 54px "Segoe UI"; padding: 22px 46px; border-radius: 18px; box-shadow: 0 20px 80px rgba(34,197,94,.5); opacity: 0; }
+  .still { position: absolute; inset: 0; background: rgba(11,16,32,.55); opacity: 0; display:flex; align-items:center; justify-content:center; font: 800 46px "Segoe UI"; color: var(--dim); }
+
+  /* approval scene */
+  #approval img { width: 1500px; border-radius: 18px; box-shadow: 0 30px 120px rgba(0,0,0,.6); border: 2px solid #1f2a4d; }
+  .cursor { position: absolute; width: 44px; height: 44px; }
+  .cursor svg { width: 44px; height: 44px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+  .click-ring { position: absolute; width: 90px; height: 90px; border: 5px solid var(--accent); border-radius: 50%; opacity: 0; }
+  .caption { position: absolute; bottom: 60px; left: 0; right: 0; text-align: center; font-size: 46px; font-weight: 800; }
+  .caption span { background: rgba(11,16,32,.85); padding: 12px 30px; border-radius: 14px; }
+
+  /* result scene */
+  .bars { display: flex; gap: 120px; margin-top: 60px; align-items: flex-end; height: 460px; }
+  .bar { width: 320px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .bar .fill { width: 100%; border-radius: 16px 16px 0 0; }
+  .bar .num { font: 800 56px var(--mono); margin-bottom: 16px; }
+  .bar .lbl { font-size: 30px; color: var(--dim); margin-top: 18px; text-align: center; }
+  .ratio { font-size: 120px; font-weight: 900; color: var(--ok); margin-top: 30px; letter-spacing: -3px; }
+  .fine { position: absolute; bottom: 36px; font-size: 22px; color: #5d6789; }
+
+  /* end card */
+  .logo { font-size: 130px; font-weight: 900; letter-spacing: -4px; }
+  .cmd { margin-top: 44px; font: 40px var(--mono); background: var(--panel); border: 2px solid #1f2a4d; border-radius: 16px; padding: 22px 40px; }
+  .url { margin-top: 30px; font: 34px var(--mono); color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+
+<section class="scene" id="title">
+  <h1 id="title-text"></h1>
+  <div class="sub" id="title-sub">AI agents are coming to your web app. Give them a front door.</div>
+</section>
+
+<section class="scene" id="problem">
+  <h2>Today, agents <span style="color:var(--bad)">scrape</span> your UI.</h2>
+  <div class="sub">Read the whole page. Guess. Click. Read it all again. Slow, costly, fragile.</div>
+</section>
+
+<section class="scene" id="code">
+  <h2>Frontdoor: <span class="accent">3 small changes</span> to your React app</h2>
+  <div class="cards">
+    <div class="card" id="c1"><div class="file">vite.config.ts</div><pre>plugins: [<span class="add">frontdoor()</span>, react()]</pre></div>
+    <div class="card" id="c2"><div class="file">main.tsx</div><pre><span class="add">&lt;FrontdoorProvider manifest={manifest}&gt;</span>
+  &lt;RouterProvider router={router} /&gt;
+<span class="add">&lt;/FrontdoorProvider&gt;</span></pre></div>
+    <div class="card" id="c3"><div class="file">CheckoutPage.tsx</div><pre>&lt;button <span class="add">data-frontdoor-confirm="Pay for this booking?"</span>&gt;</pre></div>
+  </div>
+  <div class="sub" id="code-sub">No hand-written tools. No new API.</div>
+</section>
+
+<section class="scene" id="tools">
+  <h2>Your routes, forms and buttons become <span class="accent">typed agent tools</span></h2>
+  <div class="tools" id="tool-list"></div>
+  <div class="sub">Compiled at build time. Inputs validated by your own Zod schemas.</div>
+</section>
+
+<section class="scene" id="split">
+  <div class="split-head" id="split-head">Same app. Same task: book the cheapest nonstop TLV → JFK.</div>
+  <div class="panes">
+    <div class="pane"><video id="vl" src="../../../../demo-out/scraping.webm" muted preload="auto"></video><div class="tag left">Scraping agent</div><div class="still" id="still-l"></div></div>
+    <div class="pane"><video id="vr" src="../../../../demo-out/frontdoor.webm" muted preload="auto"></video><div class="tag right">Frontdoor agent</div><div class="done" id="done-r">✓ Booked</div></div>
+  </div>
+</section>
+
+<section class="scene" id="approval">
+  <img src="../../../../demo-out/approval.png" alt="" />
+  <div class="click-ring" id="ring"></div>
+  <div class="cursor" id="cursor"><svg viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#fff" stroke="#111" stroke-width="1.5"/></svg></div>
+  <div class="caption"><span>Guarded actions wait for a human. Money never moves without “Allow”.</span></div>
+</section>
+
+<section class="scene" id="result">
+  <h2>Tokens to finish the booking</h2>
+  <div class="bars">
+    <div class="bar"><div class="num" id="n-l">0</div><div class="fill" id="b-l" style="background:var(--bad)"></div><div class="lbl">Scraping agent</div></div>
+    <div class="bar"><div class="num" id="n-r">0</div><div class="fill" id="b-r" style="background:var(--ok)"></div><div class="lbl">Frontdoor agent</div></div>
+  </div>
+  <div class="ratio" id="ratio">13.6× fewer tokens</div>
+  <div class="fine">Scripted benchmark, 3 booking tasks, median. Tokens estimated (chars/4), no prompt caching.</div>
+</section>
+
+<section class="scene" id="end">
+  <div class="logo">Front<span class="accent">door</span></div>
+  <div class="sub" style="margin-top:14px">Make your React app agent-ready. Open source.</div>
+  <div class="cmd">npm i @front-door/vite @front-door/react</div>
+  <div class="url">github.com/front-door-dev/frontdoor</div>
+</section>
+
+<script>
+const TOOLS = [
+  ['search_flights', 'form'], ['apply_filters', 'form'], ['clear_filters', 'button'], ['view_details', 'list item'],
+  ['set_fare', 'button'], ['continue_to_checkout', 'button'], ['review_booking', 'form + Zod'], ['edit_details', 'button'],
+  ['confirm_and_pay', 'needs approval'], ['close', 'button'],
+];
+const list = document.getElementById('tool-list');
+for (const [n, k] of TOOLS) list.insertAdjacentHTML('beforeend', `<div class="tool"><span>${n}</span><span class="chip ${k === 'needs approval' ? 'guard' : ''}">${k}</span></div>`);
+
+// Timeline (seconds)
+const S = {
+  title: [0, 4.5], problem: [4.5, 9], code: [9, 18], tools: [18, 24.5],
+  split: [24.5, 42], approval: [42, 48.5], result: [48.5, 56], end: [56, 61],
+};
+const DURATION = 61;
+const FADE = 0.45;
+const SCRAPE_TOKENS = 330987, FD_TOKENS = 24186;
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x) => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+
+function sceneOpacity(t, [a, b]) {
+  if (t < a || t > b) return 0;
+  return Math.min(ease((t - a) / FADE), ease((b - t) / FADE), 1);
+}
+
+const vl = $('vl'), vr = $('vr');
+function seekVideo(v, time) {
+  const target = clamp(time, 0, Math.max(0, (v.duration || 0) - 0.05));
+  if (Math.abs(v.currentTime - target) < 0.001) return Promise.resolve();
+  return new Promise((res) => { v.addEventListener('seeked', res, { once: true }); v.currentTime = target; });
+}
+
+async function render(t) {
+  for (const [id, span] of Object.entries(S)) {
+    const el = $(id), o = sceneOpacity(t, span);
+    el.style.opacity = o; el.style.visibility = o > 0 ? 'visible' : 'hidden';
+    el.style.transform = `scale(${1 + (1 - o) * 0.02})`;
+  }
+
+  // Title: typewriter
+  const full = 'Your React app is already an <span class="accent">API for agents.</span>';
+  const plain = 'Your React app is already an API for agents.';
+  const n = Math.floor(prog(t, 0.3, 2.6) * plain.length);
+  const head = plain.slice(0, Math.min(n, 29)), tail = plain.slice(29, Math.max(29, n));
+  $('title-text').innerHTML = head + (tail ? `<span class="accent">${tail}</span>` : '') + (Math.floor(t * 2) % 2 === 0 || n < plain.length ? '<span class="caret"></span>' : '');
+  $('title-sub').style.opacity = ease(prog(t, 2.8, 3.4));
+
+  // Code: highlight cards one by one
+  ['c1', 'c2', 'c3'].forEach((id, i) => {
+    const on = t >= S.code[0] + 1 + i * 2.2;
+    const o = ease(prog(t, S.code[0] + 0.6 + i * 2.2, S.code[0] + 1.1 + i * 2.2));
+    $(id).classList.toggle('on', on);
+    $(id).style.opacity = 0.25 + 0.75 * o;
+    $(id).style.transform = `translateY(${(1 - o) * 20}px)`;
+  });
+  $('code-sub').style.opacity = ease(prog(t, S.code[0] + 7.4, S.code[0] + 8));
+
+  // Tools: stagger in
+  [...list.children].forEach((el, i) => {
+    const o = ease(prog(t, S.tools[0] + 0.5 + i * 0.28, S.tools[0] + 0.9 + i * 0.28));
+    el.style.opacity = o; el.style.transform = `translateX(${(1 - o) * -30}px)`;
+  });
+
+  // Split: play both takes at the same speed-up, so the faster agent visibly finishes first
+  if (t >= S.split[0] - 0.5 && t <= S.split[1] + 0.5 && vl.duration && vr.duration) {
+    const window_ = S.split[1] - S.split[0] - 1.5;
+    const speed = Math.max(vl.duration, vr.duration) / window_;
+    const local = clamp(t - S.split[0] - 0.5, 0, window_) * speed;
+    await Promise.all([seekVideo(vl, local), seekVideo(vr, local)]);
+    const rDone = local >= vr.duration - 0.05;
+    const since = rDone ? (local - vr.duration) / speed : 0;
+    $('done-r').style.opacity = rDone ? ease(since / 0.4) : 0;
+    $('done-r').style.transform = `translate(-50%,-50%) scale(${rDone ? 0.9 + 0.1 * ease(since / 0.4) : 0.9})`;
+    $('split-head').textContent = speed > 1.05 ? `Same app. Same task. Both shown at ${speed.toFixed(1)}× speed.` : 'Same app. Same task.';
+    if (t < S.split[0] + 3) $('split-head').textContent = 'Same app. Same task: book the cheapest nonstop TLV → JFK.';
+  }
+
+  // Approval: cursor travels to "Allow" and clicks
+  {
+    const p = prog(t, S.approval[0] + 0.8, S.approval[0] + 2.6);
+    // "Allow" button position: fraction of the screenshot (render.mjs sets it from approval.json).
+    const img = document.querySelector('#approval img');
+    const a = window.ALLOW || { x: 0.606, y: 0.561 };
+    const x0 = 1560, y0 = 960;
+    const x1 = img.offsetLeft + a.x * img.offsetWidth, y1 = img.offsetTop + a.y * img.offsetHeight;
+    const x = x0 + (x1 - x0) * ease(p), y = y0 + (y1 - y0) * ease(p);
+    $('cursor').style.left = x + 'px'; $('cursor').style.top = y + 'px';
+    const c = prog(t, S.approval[0] + 2.7, S.approval[0] + 3.4);
+    $('ring').style.left = (x1 - 45) + 'px'; $('ring').style.top = (y1 - 45) + 'px';
+    $('ring').style.opacity = c > 0 && c < 1 ? 1 - c : 0;
+    $('ring').style.transform = `scale(${0.4 + c})`;
+  }
+
+  // Result: bars and counters grow
+  {
+    const g = ease(prog(t, S.result[0] + 0.6, S.result[0] + 3));
+    const maxH = 360;
+    $('b-l').style.height = (maxH * g) + 'px';
+    $('b-r').style.height = (maxH * (FD_TOKENS / SCRAPE_TOKENS) * g) + 'px';
+    $('n-l').textContent = Math.round(SCRAPE_TOKENS * g).toLocaleString('en-US');
+    $('n-r').textContent = Math.round(FD_TOKENS * g).toLocaleString('en-US');
+    const r = ease(prog(t, S.result[0] + 3.2, S.result[0] + 3.8));
+    $('ratio').style.opacity = r; $('ratio').style.transform = `scale(${0.85 + 0.15 * r})`;
+  }
+}
+
+window.DURATION = DURATION;
+window.seek = render;
+window.ready = Promise.all([vl, vr].map((v) => v.readyState >= 1 ? 1 : new Promise((res) => { v.addEventListener('loadedmetadata', res, { once: true }); v.addEventListener('error', res, { once: true }); })))
+  .then(async () => {
+    // Chromium reports Infinity for MediaRecorder-style webm until it has scanned to the end.
+    for (const v of [vl, vr]) if (!isFinite(v.duration)) { v.currentTime = 1e6; await new Promise((r) => v.addEventListener('seeked', r, { once: true })); }
+  });
+
+// Live preview when opened directly (render.mjs passes ?render=1 and drives seek itself).
+if (!location.search.includes('render=1')) {
+  window.ready.then(() => {
+    const t0 = performance.now();
+    let busy = false;
+    const tick = async () => { if (!busy) { busy = true; await render(((performance.now() - t0) / 1000) % DURATION); busy = false; } requestAnimationFrame(tick); };
+    tick();
+  });
+}
+</script>
+</body>
+</html>

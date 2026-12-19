@@ -14,7 +14,7 @@ export interface ExtractResult {
 }
 
 export interface Diagnostic {
-  level: 'error' | 'warning';
+  level: 'error' | 'warning' | 'info';
   message: string;
   source?: SourceLocation;
 }

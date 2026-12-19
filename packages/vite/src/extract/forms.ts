@@ -159,10 +159,12 @@ export async function extractForms(project: Project): Promise<ExtractedForm[]> {
       let schema: JsonSchema | undefined;
       let schemaSource: ExtractedForm['schemaSource'] = 'static';
       const warnings: string[] = [];
-      const exp = exportedAs(project, raw.file, raw.schemaArg);
+      // `schema`, or a factory call `makeSchema(arg)` that is evaluated with no arguments
+      const factory = arg.type === 'CallExpression' && arg.callee.type === 'Identifier' ? arg.callee : undefined;
+      const exp = exportedAs(project, raw.file, factory ?? raw.schemaArg);
       if (exp) {
-        const key = `${exp.file}#${exp.exportName}`;
-        if (!cache.has(key)) cache.set(key, evaluateZodSchema(project.root, exp.file, exp.exportName));
+        const key = `${exp.file}#${exp.exportName}${factory ? '()' : ''}`;
+        if (!cache.has(key)) cache.set(key, evaluateZodSchema(project.root, exp.file, exp.exportName, !!factory));
         try {
           schema = await cache.get(key)!;
           schemaSource = 'evaluated';
@@ -174,6 +176,11 @@ export async function extractForms(project: Project): Promise<ExtractedForm[]> {
         const s = staticZodToJsonSchema(project, raw.file, raw.schemaArg);
         schema = s.schema;
         warnings.push(...s.warnings);
+      }
+      if (schema.type !== 'object') {
+        // A tool's input must be an object: fall back to the registered field names.
+        warnings.push('the schema did not compile to an object; exposing its registered fields without constraints');
+        schema = { type: 'object', properties: Object.fromEntries(raw.fields.map((f) => [f, {}])) };
       }
       const props = (schema as { properties?: Record<string, unknown> }).properties;
       return {

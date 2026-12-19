@@ -15,7 +15,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --filter sample-flights exec playwright install --with-deps chromium
         if: hashFiles('apps/*/playwright.config.ts') != ''
       - run: pnpm e2e
         if: hashFiles('apps/*/playwright.config.ts') != ''

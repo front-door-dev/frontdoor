@@ -32,6 +32,15 @@ export interface ActionResult {
   title?: string;
   /** UI validation errors reported by the app's own form (ok: false). */
   errors?: FieldError[];
+  /** Fields with no control on the page (set elsewhere, e.g. a popover stepper): their current values were kept. */
+  unfilled?: string[];
+}
+
+/** A form field with no control on the page. */
+class MissingField extends Error {
+  constructor(readonly field: string) {
+    super(`The form has no field "${field}".`);
+  }
 }
 
 /** Thrown for problems the agent can fix (bad input, element not on page); surfaced as an isError tool result. */
@@ -97,14 +106,117 @@ function flatten(input: Record<string, unknown>, prefix = '', out: Record<string
   for (const [k, v] of Object.entries(input)) {
     const name = prefix ? `${prefix}.${k}` : k;
     if (v && typeof v === 'object' && !Array.isArray(v)) flatten(v as Record<string, unknown>, name, out);
+    // arrays of objects use React Hook Form's field-array names: travelers.0.firstName
+    else if (Array.isArray(v) && v.some((x) => x && typeof x === 'object')) v.forEach((x, i) => (x && typeof x === 'object' ? flatten(x as Record<string, unknown>, `${name}.${i}`, out) : (out[`${name}.${i}`] = x)));
     else out[name] = v;
   }
   return out;
 }
 
-function fillField(form: HTMLFormElement, name: string, value: unknown) {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const norm = (s: string | null | undefined) =>
+  (s ?? '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[^A-Za-z0-9]+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+/** Words a control is known by: aria-label, its <label>s, aria-labelledby, placeholder, id. */
+function controlNames(el: HTMLElement): string[] {
+  const doc = el.ownerDocument;
+  const names = [el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.id];
+  for (const l of (el as HTMLInputElement).labels ?? []) names.push(l.textContent);
+  for (const id of (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean)) names.push(doc.getElementById(id)?.textContent ?? '');
+  return names.map(norm).filter(Boolean);
+}
+
+/**
+ * A field with no input of its name, such as a Controller-driven typeahead:
+ * find the unnamed control whose label matches the field name.
+ */
+function labelledControl(form: HTMLFormElement, name: string): HTMLInputElement | HTMLTextAreaElement | undefined {
+  const want = norm(name.split('.').pop());
+  const candidates = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type=hidden]):not([type=submit]):not([type=button]), textarea')].filter((el) => !el.name && !isIgnored(el));
+  const score = (el: HTMLElement) => {
+    const names = controlNames(el);
+    if (names.includes(want)) return 3;
+    if (names.some((n) => n.split(' ').includes(want))) return 2;
+    if (names.some((n) => n.includes(want))) return 1;
+    return 0;
+  };
+  let best: { el: HTMLInputElement | HTMLTextAreaElement; s: number } | undefined;
+  for (const el of candidates) {
+    const s = score(el) + (el.getAttribute('role') === 'combobox' && score(el) ? 0.5 : 0);
+    if (s > 0 && (!best || s > best.s)) best = { el, s };
+  }
+  return best?.el;
+}
+
+/** Options a combobox offers right now: its aria-controls listbox, else options near it. */
+function optionsFor(box: HTMLElement): HTMLElement[] {
+  const doc = box.ownerDocument;
+  const owned = box.getAttribute('aria-controls') ?? box.getAttribute('aria-owns');
+  const list = owned ? doc.getElementById(owned) : null;
+  if (list) return [...list.querySelectorAll<HTMLElement>('[role=option]')];
+  for (let p = box.parentElement; p && p !== doc.body; p = p.parentElement) {
+    const found = [...p.querySelectorAll<HTMLElement>('[role=option]')];
+    if (found.length) return found;
+    if (p.tagName === 'FORM') break;
+  }
+  return [];
+}
+
+function bestOption(options: HTMLElement[], value: string): HTMLElement | undefined {
+  const v = norm(value);
+  const text = (o: HTMLElement) => norm(o.getAttribute('data-value') ?? o.getAttribute('value') ?? '') || norm(o.textContent);
+  return (
+    options.find((o) => text(o) === v || norm(o.getAttribute('data-value')) === v) ??
+    options.find((o) => norm(o.textContent).split(' ').includes(v) || norm(o.textContent).startsWith(`${v} `)) ??
+    options.find((o) => norm(o.textContent).startsWith(v)) ??
+    options.find((o) => norm(o.textContent).includes(v))
+  );
+}
+
+function pick(option: HTMLElement) {
+  const init = { bubbles: true, cancelable: true };
+  option.dispatchEvent(new MouseEvent('mousedown', init));
+  option.dispatchEvent(new MouseEvent('mouseup', init));
+  option.dispatchEvent(new MouseEvent('click', init));
+}
+
+/** Type into a custom control; when it is a typeahead, wait for its options and pick the match. */
+async function fillCustomField(form: HTMLFormElement, name: string, value: unknown, settle?: SettleOptions) {
+  const box = labelledControl(form, name);
+  if (!box) throw new MissingField(name);
+  const text = value === null || value === undefined ? '' : String(value);
+  box.focus();
+  setNativeValue(box, text);
+  if (!text) return;
+  const combobox = box.getAttribute('role') === 'combobox' || box.getAttribute('aria-autocomplete') === 'list';
+  if (!combobox) return;
+  const deadline = Date.now() + (settle?.timeoutMs ?? 5000);
+  let seen = '';
+  let stableSince = Date.now();
+  while (Date.now() < deadline) {
+    await sleep(40);
+    const options = optionsFor(box).filter((o) => o.getAttribute('aria-disabled') !== 'true');
+    const match = bestOption(options, text);
+    if (match) {
+      pick(match);
+      return;
+    }
+    const now = options.map((o) => o.textContent?.trim()).join(' | ');
+    if (now !== seen) {
+      seen = now;
+      stableSince = Date.now();
+    } else if (now && Date.now() - stableSince > 400) break;
+  }
+  throw new ActionError(seen ? `No option matching "${text}" for ${name}. Options: ${seen}` : `No options appeared for ${name} after typing "${text}".`);
+}
+
+async function fillField(form: HTMLFormElement, name: string, value: unknown, settle?: SettleOptions) {
   const controls = [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(`[name="${CSS.escape(name)}"]`)];
-  if (controls.length === 0) throw new ActionError(`The form has no field "${name}".`);
+  if (controls.length === 0) return fillCustomField(form, name, value, settle);
   const first = controls[0]!;
   if (first instanceof HTMLInputElement && first.type === 'checkbox') {
     const wanted = (el: HTMLInputElement) => (Array.isArray(value) ? value.map(String).includes(el.value) : controls.length > 1 ? String(value) === el.value : Boolean(value));
@@ -126,6 +238,29 @@ function fillField(form: HTMLFormElement, name: string, value: unknown) {
     throw new ActionError(`"${String(value)}" is not an option for ${name}. Options: ${[...first.options].map((o) => o.value).filter(Boolean).join(', ')}`);
   }
   setNativeValue(first, value === null || value === undefined ? '' : String(value));
+}
+
+/** Set an onChange control (`input` tools): check/uncheck, choose a radio, or set a value. */
+function setControl(el: HTMLElement, action: ActionIR, values: Record<string, unknown>) {
+  const control = el.matches('input, select, textarea') ? (el as HTMLInputElement) : el.querySelector<HTMLInputElement>('input, select, textarea');
+  const type = control instanceof HTMLInputElement ? control.type : '';
+  const role = el.getAttribute('role');
+  if (type === 'checkbox' || role === 'checkbox' || role === 'switch') {
+    const want = values.checked === undefined ? true : Boolean(values.checked);
+    const now = control ? control.checked : el.getAttribute('aria-checked') === 'true';
+    if (now !== want) (control ?? el).click();
+    return;
+  }
+  if (type === 'radio') {
+    if (!control!.checked) control!.click();
+    return;
+  }
+  if (!control) throw new ActionError(`${action.name} has no control to set on this page.`);
+  const value = values.value === null || values.value === undefined ? '' : String(values.value);
+  if (control instanceof HTMLSelectElement && ![...control.options].some((o) => o.value === value)) {
+    throw new ActionError(`"${value}" is not an option for ${action.name}. Options: ${[...control.options].map((o) => o.value).filter(Boolean).join(', ')}`);
+  }
+  setNativeValue(control, value);
 }
 
 /** Errors the app's own form shows: aria-invalid fields and their message text. */
@@ -175,19 +310,30 @@ export function createExecutor(options: ExecutorOptions = {}): ActionExecutor {
     }
 
     let form: HTMLFormElement | null = null;
+    const unfilled: string[] = [];
     if (action.kind === 'submit') {
       form = el instanceof HTMLFormElement ? el : el.closest('form');
       if (!form) throw new ActionError(`${action.name} has no form on this page.`);
-      for (const [name, value] of Object.entries(flatten(values))) if (value !== undefined) fillField(form, name, value);
+      for (const [name, value] of Object.entries(flatten(values))) {
+        if (value === undefined) continue;
+        try {
+          await fillField(form, name, value, options.settle);
+        } catch (e) {
+          if (!(e instanceof MissingField)) throw e;
+          unfilled.push(name);
+        }
+      }
       if (typeof form.requestSubmit === 'function') form.requestSubmit();
       else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    } else if (action.kind === 'input') {
+      setControl(el, action, values);
     } else {
       el.click();
     }
 
     await waitForSettle(doc, options.settle);
 
-    const result: ActionResult = { ok: true, action: action.name, url: locationOf(doc), title: doc.title || undefined };
+    const result: ActionResult = { ok: true, action: action.name, url: locationOf(doc), title: doc.title || undefined, ...(unfilled.length ? { unfilled } : {}) };
     if (form && form.isConnected) {
       const errors = formErrors(form);
       if (errors.length) return { ...result, ok: false, errors };

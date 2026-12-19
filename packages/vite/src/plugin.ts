@@ -4,6 +4,13 @@ import { AI_CATALOG_PATH, generateAiCatalog, MANIFEST_PATH } from '@front-door/c
 import { analyzeProject, type AnalysisResult } from './analyze';
 import { toPosix } from './files';
 import type { FrontdoorOptions } from './options';
+import type { ImportAlias } from './aliases';
+
+/** The app's own `resolve.alias` entries (Vite adds internal `/@vite/…` ones). */
+function userAliases(c: ResolvedConfig): ImportAlias[] {
+  const all = Array.isArray(c.resolve?.alias) ? (c.resolve.alias as { find: string | RegExp; replacement: unknown }[]) : [];
+  return all.filter((a) => typeof a.replacement === 'string' && !String(a.find).includes('@vite')).map((a) => ({ find: a.find, replacement: a.replacement as string }));
+}
 
 export const MANIFEST_MODULE_ID = 'virtual:frontdoor/manifest';
 const RESOLVED_MANIFEST_ID = '\0' + MANIFEST_MODULE_ID;
@@ -32,7 +39,7 @@ export function frontdoor(options: FrontdoorOptions = {}): Plugin {
       .catch(() => undefined)
       .then(async () => {
         const before = result ? JSON.stringify(result.manifest) : undefined;
-        result = await analyzeProject(root, options);
+        result = await analyzeProject(root, options, { aliases: config ? userAliases(config) : [] });
         if (server && before !== undefined && before !== JSON.stringify(result.manifest)) notify(server, result);
         return result;
       });
@@ -63,6 +70,7 @@ export function frontdoor(options: FrontdoorOptions = {}): Plugin {
       for (const d of r.diagnostics) {
         const msg = `[frontdoor] ${d.message}${d.source ? ` (${d.source.file}:${d.source.line})` : ''}`;
         if (d.level === 'error' && options.strict) this.error(msg);
+        else if (d.level === 'info' && typeof this.info === 'function') this.info(msg);
         else this.warn(msg);
       }
     },

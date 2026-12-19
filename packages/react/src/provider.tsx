@@ -31,11 +31,29 @@ export interface FrontdoorProviderProps {
   confirm?: ConfirmFn;
 }
 
+/**
+ * Validate a manifest. A bad action is dropped (and logged) so one broken tool
+ * never takes the others down; anything else wrong is an error.
+ */
 function checked(input: unknown): FrontdoorManifest {
-  const { errors } = validateManifest(input);
+  let { errors } = validateManifest(input);
+  const bad = new Set<number>();
+  for (const e of errors) {
+    const m = /^actions\[(\d+)\]/.exec(e);
+    if (m) bad.add(Number(m[1]));
+  }
+  if (bad.size && Array.isArray((input as FrontdoorManifest).actions)) {
+    const all = (input as FrontdoorManifest).actions;
+    for (const i of bad) console.error(`[frontdoor] Left out tool ${all[i]?.name ?? `#${i}`}: ${errors.filter((e) => e.startsWith(`actions[${i}]`)).join('; ')}`);
+    input = { ...(input as FrontdoorManifest), actions: all.filter((_, i) => !bad.has(i)) };
+    errors = validateManifest(input).errors;
+  }
   if (errors.length) throw new Error(`Invalid Frontdoor manifest: ${errors.slice(0, 3).join('; ')}`);
   return input as FrontdoorManifest;
 }
+
+/** Without an onError, failures are still visible in the console. */
+const logError = (e: Error) => console.error(`[frontdoor] ${e.message}`);
 
 /**
  * Makes the app agent-ready: loads the compiled manifest and (in later layers)
@@ -56,7 +74,7 @@ export function FrontdoorProvider({ children, manifest: given, manifestUrl = MAN
   useEffect(() => setState(initial), [initial]);
 
   useEffect(() => {
-    if (state.error) onError?.(state.error);
+    if (state.error) (onError ?? logError)(state.error);
   }, [state.error]);
 
   useEffect(() => {
@@ -122,7 +140,7 @@ export function FrontdoorProvider({ children, manifest: given, manifestUrl = MAN
         return result && typeof result === 'object' && !Array.isArray(result) ? { ...(result as object), diff } : { result, diff };
       },
       onChange: setTools,
-      onError: (action, err) => onErrorRef.current?.(new Error(`Could not register tool ${action.name}: ${(err as Error)?.message ?? err}`)),
+      onError: (action, err) => (onErrorRef.current ?? logError)(new Error(`Could not register tool ${action.name}: ${(err as Error)?.message ?? err}`)),
     });
     managerRef.current = m;
     m.start();

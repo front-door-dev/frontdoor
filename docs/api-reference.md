@@ -47,6 +47,7 @@ Returns `{ status: 'disabled' | 'loading' | 'ready' | 'error', manifest?, error?
 | Attribute | Effect |
 | --- | --- |
 | `data-frontdoor-confirm="message"` | The human must approve before the tool runs. Uses WebMCP `requestUserInteraction` when available, otherwise the dialog. |
+| `data-frontdoor-confirm={false}` | Opts out of the automatic guard (pay/delete/send/cancel labels, danger styling, payment fields). |
 | `data-frontdoor-ignore` | The element and its subtree are invisible to agents. |
 | `data-frontdoor-state="name"` | Adds this element's text to `frontdoor_state` as `data.state.name`. |
 

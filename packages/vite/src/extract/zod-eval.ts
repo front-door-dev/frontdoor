@@ -12,13 +12,15 @@ let counter = 0;
  * kept external so they resolve from the app's node_modules, then imported.
  * Throws if the module can't be bundled/evaluated or isn't a Zod 4 schema.
  */
-export async function evaluateZodSchema(root: string, file: string, exportName: string): Promise<JsonSchema> {
+export async function evaluateZodSchema(root: string, file: string, exportName: string, call = false): Promise<JsonSchema> {
   if (!existsSync(file)) throw new Error(`${file} is not on disk`);
   const { build } = await import('esbuild');
   const entry = [
     `import * as m from ${JSON.stringify(file)};`,
     `import { toJSONSchema } from 'zod';`,
-    `const s = m[${JSON.stringify(exportName)}];`,
+    `const e = m[${JSON.stringify(exportName)}];`,
+    // with `call`, the export is a schema factory: call it with no arguments
+    call ? `const s = typeof e === 'function' ? e() : undefined;` : `const s = e;`,
     `if (!s || typeof s !== 'object' || !('_zod' in s)) throw new Error('not a Zod 4 schema');`,
     `export default toJSONSchema(s, { io: 'input', unrepresentable: 'any' });`,
   ].join('\n');

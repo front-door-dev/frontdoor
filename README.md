@@ -31,8 +31,9 @@ Frontdoor writes them for you at build time:
   `AbortSignal` fires on unmount.
 - **Results include state diffs:** every result carries a compact diff of what changed, so the agent
   never has to re-read the page.
-- **Guardrails:** `data-frontdoor-confirm` asks the human first, and `data-frontdoor-ignore` hides
-  an element from agents.
+- **Guardrails:** actions that pay, delete, send or cancel ask the human first by default.
+  `data-frontdoor-confirm` adds or words a prompt (`={false}` opts out), and `data-frontdoor-ignore`
+  hides an element from agents.
 
 ## Quickstart (3 steps)
 
