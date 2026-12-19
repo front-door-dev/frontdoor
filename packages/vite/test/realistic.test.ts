@@ -138,3 +138,47 @@ describe('payment-field guard', () => {
     expect(a.confirm!.action.guardrails).toEqual({ confirm: true, confirmMessage: 'Pay now?' });
   });
 });
+
+describe('router links', () => {
+  it('turns router links into navigate tools, one per destination', async () => {
+    const { a, r } = await actionsByName();
+    // the logo and the "Home" NavLink both lead to /: one tool, named after the NavLink
+    expect(a.go_to_home).toMatchObject({ kind: 'navigate', target: '/', description: 'Go to "Home" (/).', guardrails: { confirm: false } });
+    expect(a.go_to_realistic).toBeUndefined();
+    // the header NavLink and the user-menu link both lead to /trips
+    expect(a.go_to_my_trips).toMatchObject({ kind: 'navigate', target: '/trips', inputSchema: { properties: {} } });
+    expect(a.go_to_my_trips!.routeId).toBeUndefined(); // in the layout: every page
+    expect(a.go_to_my_trips_2).toBeUndefined();
+    const ids = r.injections.filter((i) => i.file.endsWith('Layout.tsx') && i.attr === `data-fd-id="${a.go_to_my_trips!.bindingId}"`);
+    expect(ids).toHaveLength(2);
+    // plain in-app anchors count too; external ones don't
+    expect(a.go_to_help).toMatchObject({ kind: 'navigate', target: '/help' });
+    expect(a.go_to_blog).toBeUndefined();
+  });
+
+  it('keys links rendered per list item and resolves their destination to a route', async () => {
+    const { a, r } = await actionsByName();
+    expect(a.go_to_details).toMatchObject({
+      kind: 'navigate',
+      routeId: 'route:/trips',
+      target: '/trips/:ref',
+      inputSchema: { required: ['key'], properties: { key: { enum: ['ABC123'] } } },
+    });
+    expect(a.go_to_details!.inputSchema.properties!.key).toMatchObject({ description: expect.stringContaining('Key of the list item') });
+    // <Card key={t.ref}> doesn't pass props to the DOM, so the key goes on the link itself
+    const link = r.injections.find((i) => i.file.endsWith('TripsPage.tsx') && i.attr === `data-fd-id="${a.go_to_details!.bindingId}"`)!;
+    expect(r.injections).toContainEqual({ file: link.file, pos: link.pos, attr: 'data-fd-key={String(t.ref)}' });
+  });
+
+  it('never asks before navigating, whatever the link says', async () => {
+    const p = new Project('/app');
+    p.addSource(
+      '/app/src/Nav.tsx',
+      `import { Link } from 'react-router-dom';
+       export function Nav() { return <Link to="/account/delete">Delete account</Link>; }`,
+    );
+    const a = Object.fromEntries((await extractActions(p)).actions.map((x) => [x.action.name, x]));
+    expect(a.go_to_delete_account!.action).toMatchObject({ kind: 'navigate', target: '/account/delete', guardrails: { confirm: false } });
+    expect(a.go_to_delete_account!.autoGuard).toBeUndefined();
+  });
+});

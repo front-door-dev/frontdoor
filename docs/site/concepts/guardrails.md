@@ -15,7 +15,7 @@ attribute, when an action:
 
 - is labelled like something with consequences: pay, buy, purchase, place order, delete, send,
   transfer, refund, unsubscribe, "cancel trip/booking/order/subscription", and similar.
-  Navigation such as "Continue to payment" is not guarded;
+  Navigation such as "Continue to payment" is not guarded, and neither is any link;
 - is styled as dangerous: `variant`, `color`, `intent` or `tone` set to `danger`/`destructive`; or
 - submits payment details (card number, CVC, IBAN, account number). This one steps back when the
   same page already guards an action explicitly, so a review-then-pay flow asks once.

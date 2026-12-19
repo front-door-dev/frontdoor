@@ -44,7 +44,7 @@ const invoke = (page: Page, name: string, input: Record<string, unknown> = {}) =
 
 test('tools register per route and unregister via AbortSignal on navigation', async ({ page }) => {
   await page.goto('/');
-  await expect.poll(() => names(page)).toEqual(['frontdoor_state', 'search_flights']);
+  await expect.poll(() => names(page)).toEqual(['frontdoor_state', 'go_to_sky_book', 'search_flights']);
   const meta = await page.evaluate(() => {
     const t = (window as unknown as { __webmcp: { tools: Map<string, { description: string; inputSchema: { required?: string[] }; annotations?: { readOnlyHint?: boolean } }> } }).__webmcp.tools;
     return { search: t.get('search_flights')!, state: t.get('frontdoor_state')! };
@@ -55,7 +55,7 @@ test('tools register per route and unregister via AbortSignal on navigation', as
   const r = await invoke(page, 'search_flights', { from: 'TLV', to: 'CDG', date: '2027-04-01', passengers: 1 });
   expect(r.isError).toBe(false);
   await expect(page).toHaveURL(/\/results\?/);
-  await expect.poll(() => names(page)).toEqual(['apply_filters', 'clear_filters', 'frontdoor_state', 'view_details']);
+  await expect.poll(() => names(page)).toEqual(['apply_filters', 'clear_filters', 'frontdoor_state', 'go_to_sky_book', 'view_details']);
   const log = await page.evaluate(() => (window as unknown as { __webmcp: { log: string[] } }).__webmcp.log);
   expect(log).toContain('-search_flights');
 });

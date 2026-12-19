@@ -183,3 +183,45 @@ describe('field arrays', () => {
     expect(onSubmit.mock.calls[0]![0]).toEqual({ travelers: [{ firstName: 'Ada' }, { firstName: 'Bo' }] });
   });
 });
+
+describe('navigate tools (links)', () => {
+  function Shell({ go }: { go: (to: string) => void }) {
+    const nav = (to: string) => (e: React.MouseEvent) => {
+      e.preventDefault();
+      go(to);
+    };
+    const [menu] = useState(false);
+    return (
+      <>
+        {/* the user-menu copy of "My trips" isn't rendered while the menu is closed */}
+        {menu && (
+          <a data-fd-id="fd-trips" href="/trips" onClick={nav('/trips#menu')}>
+            My trips
+          </a>
+        )}
+        <a data-fd-id="fd-trips" href="/trips" onClick={nav('/trips')}>
+          My trips
+        </a>
+        <ul>
+          {['ABC123', 'XYZ789'].map((ref) => (
+            <li key={ref} data-fd-key={ref}>
+              <a data-fd-id="fd-trip" href={`/trips/${ref}`} onClick={nav(`/trips/${ref}`)}>
+                Details
+              </a>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+
+  it('clicks whichever copy of a shared link is on the page, and keyed links by key', async () => {
+    const go = vi.fn();
+    render(<Shell go={go} />);
+    const nav = (name: string, id: string, schema?: ActionIR['inputSchema']) => ({ ...tool(name, 'navigate', id, schema), target: '/trips' });
+    await expect(execute(nav('go_to_my_trips', 'fd-trips'), {})).resolves.toMatchObject({ ok: true });
+    expect(go).toHaveBeenLastCalledWith('/trips');
+    await execute(nav('go_to_details', 'fd-trip', { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] }), { key: 'XYZ789' });
+    expect(go).toHaveBeenLastCalledWith('/trips/XYZ789');
+  });
+});

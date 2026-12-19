@@ -51,6 +51,14 @@ describe('IR', () => {
     expect(validateManifest(m).errors).toContain('actions[0].routeId: unknown route "route:/nope"');
   });
 
+  it('accepts a navigate target and rejects an empty one', () => {
+    const m = clone(flightsManifest);
+    m.actions[0]!.target = '/trips/:reference';
+    expect(validateManifest(m).ok).toBe(true);
+    m.actions[0]!.target = '';
+    expect(validateManifest(m).errors).toContain('actions[0].target: must be a non-empty string');
+  });
+
   it('requires an object input schema', () => {
     const m = clone(flightsManifest);
     (m.actions[0]!.inputSchema as unknown as Record<string, unknown>).type = 'string';

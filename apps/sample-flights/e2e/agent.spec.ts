@@ -33,8 +33,8 @@ test('the build publishes an agent catalog and manifest', async ({ request }) =>
 test('agent: search → filter → fare → Zod-validated form → confirm-gated checkout', async ({ page }) => {
   await ready(page);
 
-  // 1. search (route "/": only the search form is offered)
-  expect((await tools(page)).map((t) => t.name)).toEqual(['search_flights']);
+  // 1. search (route "/": the search form, plus the header link home)
+  expect((await tools(page)).map((t) => t.name).sort()).toEqual(['go_to_sky_book', 'search_flights']);
   let r = await call(page, 'search_flights', { from: 'TLV', to: 'JFK', date: '2027-02-01', passengers: 2 });
   expect(r.isError).toBeUndefined();
   expect(JSON.parse(r.content)).toMatchObject({ ok: true, url: expect.stringContaining('/results?') });

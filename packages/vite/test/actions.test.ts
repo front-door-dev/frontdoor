@@ -19,7 +19,7 @@ describe('extractActions', () => {
   it('turns forms and interactive handlers into typed actions (mini app)', async () => {
     const result = await extractActions(await load(MINI));
     const a = byName(result);
-    expect(Object.keys(a).sort()).toEqual(['cancel_order', 'find_products', 'open_item', 'pay_now', 'set_cat']);
+    expect(Object.keys(a).sort()).toEqual(['cancel_order', 'find_products', 'go_to_home', 'open_item', 'pay_now', 'set_cat']);
 
     expect(a.find_products).toMatchObject({
       id: 'action:find_products',
@@ -57,7 +57,7 @@ describe('extractActions', () => {
     expect(li.file.endsWith('pages/ListPage.tsx')).toBe(true);
   });
 
-  it('skips data-frontdoor-ignore, links, non-interactive wrappers and stopPropagation handlers', async () => {
+  it('skips data-frontdoor-ignore, non-interactive wrappers and stopPropagation handlers', async () => {
     const p = new Project('/app');
     p.addSource(
       '/app/src/App.tsx',
@@ -75,8 +75,9 @@ describe('extractActions', () => {
        }`,
     );
     const r = await extractActions(p);
-    expect(r.actions.map((a) => a.action.name)).toEqual(['save_draft', 'upload_file']);
-    expect(r.actions[0]!.action.routeId).toBeUndefined();
+    expect(r.actions.map((a) => a.action.name)).toEqual(['go_to_home', 'save_draft', 'upload_file']);
+    expect(r.actions[0]!.action).toMatchObject({ kind: 'navigate', target: '/' });
+    expect(r.actions[1]!.action.routeId).toBeUndefined();
   });
 
   it('dedupes names and falls back to handler names', async () => {
@@ -93,7 +94,7 @@ describe('extractActions', () => {
   it('extracts the SkyBook flows', async () => {
     const a = byName(await extractActions(await load(SAMPLE)));
     expect(Object.keys(a).sort()).toEqual([
-      'apply_filters', 'clear_filters', 'close', 'confirm_and_pay', 'continue_to_checkout', 'edit_details', 'review_booking', 'search_flights', 'set_fare', 'view_details',
+      'apply_filters', 'clear_filters', 'close', 'confirm_and_pay', 'continue_to_checkout', 'edit_details', 'go_to_sky_book', 'review_booking', 'search_flights', 'set_fare', 'view_details',
     ]);
     expect(a.search_flights).toMatchObject({ kind: 'submit', routeId: 'route:/' });
     expect(a.apply_filters).toMatchObject({ kind: 'submit', routeId: 'route:/results', component: 'FiltersPanel' });

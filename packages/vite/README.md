@@ -11,6 +11,9 @@ source before minification and extracts:
   ranges, selects), which become typed `input` tools. Path aliases from `resolve.alias` and tsconfig
   `paths` (`@/components/...`) are followed.
   List items get a `key` input.
+- **Links** (`<Link>` / `<NavLink>` from React Router, and in-app `<a href="/…">`) become `navigate`
+  tools such as `go_to_my_trips`, with the destination in `target`. Every link to the same place is
+  one tool, so an agent can reach any page from wherever the link is shown.
 
 It then publishes them as:
 

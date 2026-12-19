@@ -97,6 +97,8 @@ export interface ActionIR {
   bindingId: string;
   inputSchema: ObjectJsonSchema;
   guardrails: Guardrails;
+  /** For `navigate` actions: the path it leads to, as a route pattern when it varies (`/trips/:reference`). */
+  target?: string;
   source?: SourceLocation;
 }
 

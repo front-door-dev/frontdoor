@@ -24,6 +24,8 @@ It is plain JSON, served at `/.well-known/frontdoor/manifest.json`.
 - **Routes** come from the router. Actions belong to the route they render on.
 - **Actions** have a `kind` (`click`, `submit`, `navigate`, `input`), a tool-safe `name`, a description built from
   accessible labels, and a JSON Schema input. For forms, that schema comes from your Zod schema.
+  `navigate` actions (from links) also carry a `target`: the path they lead to, as a route pattern
+  when it varies (`/trips/:reference`). Together these give an agent a map of how pages connect.
 - **Guardrails** (`confirm`, `confirmMessage`, `ignore`) come from markup attributes. See [Guardrails](guardrails.md).
 
 `validateManifest()` checks a manifest against `manifestJsonSchema`. Both compilers and runtime validate it.

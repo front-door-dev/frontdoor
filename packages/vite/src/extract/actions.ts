@@ -42,6 +42,9 @@ const NON_VALUE_INPUTS = new Set(['submit', 'button', 'reset', 'hidden', 'file',
 /** Handler names that say nothing about what the element does. */
 const GENERIC_HANDLERS = new Set(['navigate', 'push', 'replace', 'go', 'click', 'handler', 'callback', 'fn', 'cb', 'run', 'submit', 'change', 'update', 'open', 'close', 'toggle']);
 const EMPTY_INPUT: ObjectJsonSchema = { type: 'object', properties: {}, additionalProperties: false };
+/** Router link components that render an <a> and pass extra props (data-fd-id) through to it. */
+const ROUTER_LINKS = new Set(['Link', 'NavLink']);
+const ROUTER_PACKAGES = /^react-router(-dom)?$/;
 
 /**
  * Words that mark an action with consequences a user would want to approve.
@@ -360,6 +363,49 @@ function mapKey(project: Project, file: string, code: string, path: NodePath, st
   return undefined;
 }
 
+interface LinkTarget {
+  path: string;
+  /** Part of the path comes from data (`/trips/${t.ref}`). */
+  dynamic: boolean;
+}
+
+/** Last name in an expression: `t.ref` → "ref", `id` → "id". */
+function paramName(e: t.Node): string {
+  const n = unwrapExpression(e);
+  if (n.type === 'Identifier') return n.name;
+  if (n.type === 'MemberExpression' && !n.computed && n.property.type === 'Identifier') return n.property.name;
+  if (n.type === 'CallExpression') return paramName(n.arguments[0] ?? n.callee);
+  return 'param';
+}
+
+/**
+ * Where a link leads: `to="/trips"`, `to={`/trips/${t.ref}`}` (→ `/trips/:ref`), or an
+ * in-app `href="/help"`. External, hash-only and computed destinations are not links we follow.
+ */
+function linkTarget(el: t.JSXElement, attr: 'to' | 'href'): LinkTarget | undefined {
+  const a = attrs(el).get(attr);
+  const isPath = (s: string) => s.startsWith('/') && !s.startsWith('//');
+  const s = stringAttr(a);
+  if (s !== undefined) return isPath(s) ? { path: s, dynamic: false } : undefined;
+  const e = handlerExpr(a);
+  const n = e && unwrapExpression(e);
+  if (n?.type !== 'TemplateLiteral') return undefined;
+  let path = n.quasis[0]?.value.cooked ?? '';
+  n.expressions.forEach((x, i) => (path += `:${paramName(x)}${n.quasis[i + 1]?.value.cooked ?? ''}`));
+  return isPath(path) ? { path, dynamic: n.expressions.length > 0 } : undefined;
+}
+
+/** Match a link path to a route pattern (`/trips/:ref` → `/trips/:reference`), else keep it. */
+function routePath(path: string, routes: readonly ExtractedRoute[]): string {
+  const segs = (p: string) => p.split(/[?#]/)[0]!.split('/').filter(Boolean);
+  const want = segs(path);
+  const hit = routes.find((r) => {
+    const have = segs(r.route.path);
+    return have.length === want.length && have.every((h, i) => h === want[i] || (h.startsWith(':') && want[i]!.startsWith(':')) || (h.startsWith(':') && !want[i]!.startsWith(':')));
+  });
+  return hit && !hit.route.path.includes('*') ? hit.route.path : path;
+}
+
 function hasIgnoredAncestor(path: JSXPath, stopAt: t.Node): boolean {
   let p: NodePath | null = path;
   while (p && p.node !== stopAt) {
@@ -539,6 +585,12 @@ interface RawAction {
   /** The element can carry injected attributes to the DOM. */
   domPos?: number;
   loc: { line: number; column: number };
+  /** navigate: the path it leads to. */
+  target?: LinkTarget;
+  /** navigate: NavLinks name a destination better than a logo link does. */
+  linkRank?: number;
+  /** Other links to the same place, which share this tool and its data-fd-id. */
+  aliases?: { file: string; el: t.JSXElement; componentKey: string }[];
 }
 
 interface Usage {
@@ -570,7 +622,11 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
       const sym = project.resolveBinding(file, tag);
       return sym?.file ? forwarders.get(`${sym.file}#${sym.name}`) : undefined;
     };
-    const reachesDom = (tag: string) => /^[a-z]/.test(tag) || !!kitOf(tag);
+    const routerLink = (tag: string): string | undefined => {
+      const sym = project.resolveBinding(file, tag);
+      return sym && 'external' in sym && sym.external && ROUTER_PACKAGES.test(sym.external) && sym.imported && ROUTER_LINKS.has(sym.imported) ? sym.imported : undefined;
+    };
+    const reachesDom = (tag: string) => /^[a-z]/.test(tag) || !!kitOf(tag) || !!routerLink(tag);
     traverse(mod.ast, {
       JSXElement: (path) => {
         const el = path.node;
@@ -583,6 +639,7 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
 
         let tag = written;
         let kit: Forwarder | undefined;
+        let link: string | undefined;
         if (/^[A-Z]/.test(written)) {
           const sym = project.resolveBinding(file, written);
           if (sym?.file) {
@@ -592,8 +649,9 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
             usages.set(childKey, list);
             kit = forwarders.get(childKey);
           }
-          if (!kit) return;
-          tag = kit.tag;
+          link = kit ? undefined : routerLink(written);
+          if (!kit && !link) return;
+          tag = kit?.tag ?? 'a';
         }
 
         const a = attrs(el);
@@ -601,7 +659,15 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
         const type = stringAttr(a.get('type')) ?? kit?.type;
         let kind: ActionKind;
         let handler: t.Node | undefined;
-        if (tag === 'form') {
+        let target: LinkTarget | undefined;
+        if (!handlerExpr(a.get('onClick')) && (target = link ? linkTarget(el, 'to') : tag === 'a' && !kit ? linkTarget(el, 'href') : undefined)) {
+          kind = 'navigate';
+        } else if (link) {
+          // a router link with its own onClick (or no followable destination) is a plain click
+          if (!handlerExpr(a.get('onClick'))) return;
+          kind = 'click';
+          handler = handlerExpr(a.get('onClick'));
+        } else if (tag === 'form') {
           kind = 'submit';
           handler = handlerExpr(a.get('onSubmit'));
         } else if (handlerExpr(a.get('onClick')) && (INTERACTIVE_TAGS.has(tag) || (role !== undefined && INTERACTIVE_ROLES.has(role)))) {
@@ -612,7 +678,7 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
           kind = 'input';
           handler = handlerExpr(a.get('onChange'));
         } else return;
-        if (!handler || isEventPlumbing(handler)) return;
+        if (kind !== 'navigate' && (!handler || isEventPlumbing(handler))) return;
         if (hasIgnoredAncestor(path, fn.node)) return;
 
         const props = propNames(fn.node);
@@ -623,7 +689,7 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
         let btn: t.JSXElement | undefined;
         let control: Control | undefined;
         if (kind === 'submit') {
-          const call = unwrapExpression(handler);
+          const call = unwrapExpression(handler!);
           const form =
             call.type === 'CallExpression'
               ? forms.find((f) => f.componentNode === fn.node && f.file === file && (call.callee.type === 'Identifier' ? call.callee.name : call.callee.type === 'MemberExpression' && call.callee.object.type === 'Identifier' && call.callee.property.type === 'Identifier' ? `${call.callee.object.name}.${call.callee.property.name}` : '') === f.handleSubmit)
@@ -633,6 +699,10 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
           label = btn ? labelOf(btn, props, !!(tagName(btn) && /^[A-Z]/.test(tagName(btn)!))) : { dynamic: false };
           if (!label.text) label = namingAttr(el, props) ?? label;
           fallback = handlerName(call.type === 'CallExpression' ? call.arguments[0] : handler) ?? `${component}_submit`;
+        } else if (kind === 'navigate') {
+          label = labelOf(el, props, false);
+          const last = target!.path.split(/[?#]/)[0]!.split('/').filter((s) => s && !s.startsWith(':')).pop();
+          fallback = last ?? 'home';
         } else if (kind === 'click') {
           label = labelOf(el, props, !!kit);
           fallback = handlerName(handler) ?? `${component}_${tag}`;
@@ -644,7 +714,7 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
         }
 
         // Name: what users read; for list items whose text is all data, the list; then the handler.
-        const verb = control ? CONTROL_VERB[control] : undefined;
+        const verb = control ? CONTROL_VERB[control] : kind === 'navigate' ? 'go_to' : undefined;
         const fromList = key?.list && hasWord(singular(key.list)) ? singular(key.list) : undefined;
         const groupName = control === 'radio' ? stringAttr(a.get('name')) : undefined;
         let base: string;
@@ -668,7 +738,7 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
         let autoGuard: string | undefined;
         const explicit = explicitConfirm(el, btn);
         if (explicit) rails = explicit;
-        else if (explicit === undefined && kind !== 'input') {
+        else if (explicit === undefined && kind !== 'input' && kind !== 'navigate') {
           autoGuard = riskOf(label.text, base, [el, btn], inputSchema);
           if (autoGuard) rails = { confirm: true };
         }
@@ -694,6 +764,7 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
           props: new Map([...props].map(([local, prop]) => [prop, local])),
           ...(reachesDom(written) ? { domPos: el.openingElement.name.end! } : {}),
           loc: el.loc?.start ?? { line: 0, column: 0 },
+          ...(target ? { target: target.dynamic ? { ...target, path: routePath(target.path, routes) } : target, linkRank: link === 'NavLink' ? 2 : 1 } : {}),
         });
       },
     });
@@ -709,6 +780,39 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
     for (const u of usages.get(key) ?? []) for (const id of routesFor(u.parent, seen)) out.add(id);
     return out;
   };
+
+  /** Where an action is available: one route, or every page (undefined) when it shows up on several. */
+  const routeOf = (keys: string[]): string | undefined => {
+    const ids = new Set<string>();
+    for (const k of keys) {
+      const rs = routesFor(k);
+      if (rs.size !== 1) return undefined;
+      ids.add([...rs][0]!);
+    }
+    return ids.size === 1 ? [...ids][0] : undefined;
+  };
+
+  // Links to the same fixed place (logo + "Home", header + user menu) are one tool:
+  // every copy carries the same data-fd-id, and the runtime clicks whichever is on the page.
+  const byTarget = new Map<string, RawAction>();
+  const merged: RawAction[] = [];
+  for (const raw of raws) {
+    if (raw.kind !== 'navigate' || raw.key || raw.target!.dynamic || raw.explicitGuard) {
+      merged.push(raw);
+      continue;
+    }
+    const first = byTarget.get(raw.target!.path);
+    if (!first) {
+      byTarget.set(raw.target!.path, raw);
+      merged.push(raw);
+      continue;
+    }
+    first.aliases = [...(first.aliases ?? []), { file: raw.file, el: raw.el, componentKey: raw.componentKey }];
+    // a NavLink ("Home") names the destination better than a logo link ("Acme")
+    if ((raw.linkRank ?? 0) > (first.linkRank ?? 0)) Object.assign(first, { baseName: raw.baseName, label: raw.label, linkRank: raw.linkRank });
+  }
+  raws.length = 0;
+  raws.push(...merged);
 
   // Card fields alone don't make a form the money moment when the page already guards
   // one explicitly (enter card → review → "Confirm and pay"): don't ask twice.
@@ -742,8 +846,12 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
     while (bindingIds.has(bindingId)) bindingId = `fd-${fnv1a(bindingId).toString(36).padStart(6, '0').slice(0, 6)}`;
     bindingIds.add(bindingId);
     injections.push({ file: raw.file, pos: raw.el.openingElement.name.end!, attr: `data-fd-id="${bindingId}"` });
+    for (const alias of raw.aliases ?? []) injections.push({ file: alias.file, pos: alias.el.openingElement.name.end!, attr: `data-fd-id="${bindingId}"` });
 
     let key = raw.key;
+    // <Card key={b.id}> that doesn't pass props on: put the key on the action element,
+    // which sits inside the same map callback, so `b` is in scope there too.
+    if (key && key.pos === undefined && key.src !== 'index' && key.param && key.file === raw.file && raw.domPos !== undefined) key = { ...key, pos: raw.domPos };
     if (!key) {
       const usage = usages.get(raw.componentKey)?.find((u) => u.key);
       key = usage?.key && carryKey(usage, raw);
@@ -779,14 +887,15 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
       };
     }
 
-    const routeIds = [...routesFor(raw.componentKey)];
-    const routeId = routeIds.length === 1 ? routeIds[0] : undefined;
-    const where = routeId ? ` on ${routeById.get(routeId)?.path ?? routeId}` : '';
+    const routeId = routeOf([raw.componentKey, ...(raw.aliases ?? []).map((x) => x.componentKey)]);
+    const where =routeId ? ` on ${routeById.get(routeId)?.path ?? routeId}` : '';
     const listItem = !raw.label && key?.list ? singular(key.list).replace(/_/g, ' ') : undefined;
     const what = raw.label ? `"${raw.label}"` : listItem ? `a ${listItem}` : `the ${raw.tag} (${raw.component})`;
     const listPart = key && !listItem ? ` for one ${key.prop ? key.prop : 'list item'}${key.values ? ` (key: ${key.values.join(' | ')})` : ''}` : key?.values ? ` (key: ${key.values.join(' | ')})` : '';
     const description =
-      raw.kind === 'submit'
+      raw.kind === 'navigate'
+        ? `Go to ${what}${listPart} (${raw.target!.path})${where}.`
+        : raw.kind === 'submit'
         ? `Fill in and submit the ${what} form${where}.`
         : raw.kind === 'input'
           ? `${raw.control === 'checkbox' ? 'Check or uncheck' : raw.control === 'radio' ? 'Choose' : 'Set'} ${what}${listPart}${where}.`
@@ -806,6 +915,7 @@ export async function extractActions(project: Project, pre?: { routes?: Extracte
         bindingId,
         inputSchema,
         guardrails: raw.guardrails,
+        ...(raw.target ? { target: raw.target.path } : {}),
         source: { file: raw.file, line: raw.loc.line, column: raw.loc.column },
       },
     });

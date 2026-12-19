@@ -69,6 +69,7 @@ export function validateManifest(input: unknown): ValidationResult {
       if (!ACTION_KINDS.includes(a.kind as never)) errors.push(`${at}.kind: must be one of ${ACTION_KINDS.join(', ')}`);
       if (!isNonEmptyString(a.bindingId)) errors.push(`${at}.bindingId: required non-empty string`);
       if (a.routeId !== undefined && !routeIds.has(a.routeId as string)) errors.push(`${at}.routeId: unknown route "${String(a.routeId)}"`);
+      if (a.target !== undefined && !isNonEmptyString(a.target)) errors.push(`${at}.target: must be a non-empty string`);
 
       if (!isObj(a.inputSchema)) errors.push(`${at}.inputSchema: required object`);
       else if (a.inputSchema.type !== 'object') errors.push(`${at}.inputSchema.type: must be "object"`);
@@ -123,6 +124,7 @@ export const manifestJsonSchema = {
           routeId: { type: 'string' },
           component: { type: 'string' },
           bindingId: { type: 'string' },
+          target: { type: 'string', minLength: 1 },
           inputSchema: { type: 'object', required: ['type'], properties: { type: { const: 'object' } } },
           guardrails: {
             type: 'object',
