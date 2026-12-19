@@ -1,6 +1,6 @@
 {
   "name": "@front-door/vite",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0",
   "description": "Vite build-time compiler that extracts React routes, forms and actions into Frontdoor IR.",
   "license": "MIT",
   "type": "module",

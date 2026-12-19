@@ -1,6 +1,6 @@
 {
   "name": "@front-door/react",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0",
   "description": "React runtime SDK: <FrontdoorProvider /> registers WebMCP tools as components mount.",
   "license": "MIT",
   "type": "module",
