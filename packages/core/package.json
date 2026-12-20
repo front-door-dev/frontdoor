@@ -1,6 +1,6 @@
 {
   "name": "@front-door/core",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0",
   "description": "Framework-agnostic IR and open-standard emitters (WebMCP, ai-catalog.json, JSON/diff bridge) for agent-ready websites.",
   "license": "MIT",
   "type": "module",
