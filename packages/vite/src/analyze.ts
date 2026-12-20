@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { basename } from 'node:path';
-import { IR_VERSION, validateManifest, type AppInfo, type Diagnostic, type FrontdoorManifest } from '@front-door/core';
+import { basename, posix } from 'node:path';
+import { IR_VERSION, validateManifest, type AppInfo, type Diagnostic, type FrontdoorManifest, type SourceLocation } from '@front-door/core';
 import { collectSourceFiles } from './files';
 import { Project } from './ast/project';
 import { extractRoutes, type ExtractedRoute } from './extract/routes';
@@ -28,6 +28,23 @@ async function defaultAppName(root: string): Promise<string> {
     // no package.json
   }
   return basename(root);
+}
+
+const toPosix = (p: string) => p.replace(/\\/g, '/');
+
+/**
+ * The manifest ships to production (as a file and inside the bundle), so its source locations are
+ * relative to the project root: an absolute path would publish the developer's machine layout.
+ * Diagnostics keep absolute paths, since they are only printed locally.
+ */
+function shippable<T extends { source?: SourceLocation }>(node: T, root: string): T {
+  if (!node.source) return node;
+  const file = toPosix(node.source.file);
+  const absolute = file.startsWith('/') || /^[A-Za-z]:\//.test(file);
+  let rel = absolute ? posix.relative(toPosix(root), file) : file;
+  // Outside the project (a linked package, say): keep only the file name.
+  if (rel.startsWith('..') || /^[A-Za-z]:\//.test(rel) || rel.startsWith('/')) rel = posix.basename(file);
+  return { ...node, source: { ...node.source, file: rel } };
 }
 
 /** Analyze a project and produce its Frontdoor manifest. */
@@ -60,8 +77,8 @@ export async function analyzeProject(root: string, options: FrontdoorOptions, co
   const manifest: FrontdoorManifest = {
     irVersion: IR_VERSION,
     app,
-    routes: routes.map((r) => r.route),
-    actions: actions.map((a) => a.action),
+    routes: routes.map((r) => shippable(r.route, root)),
+    actions: actions.map((a) => shippable(a.action, root)),
     ...(options.representativeQueries ? { representativeQueries: options.representativeQueries } : {}),
   };
   diagnostics.push(...validateManifest(manifest).errors.map((message): Diagnostic => ({ level: 'error', message })));
