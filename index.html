@@ -36,6 +36,7 @@
   form { display:grid; gap:12px; max-width:520px; }
   label { display:grid; gap:4px; font-weight:600; font-size:15px; }
   input, select, textarea { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  .trap { position:absolute; left:-9999px; }
   .check { display:flex; gap:8px; align-items:center; font-weight:400; }
   .check input { width:auto; }
   button { font:inherit; font-weight:600; background:var(--brand); color:#fff; border:0; border-radius:10px; padding:12px 20px; cursor:pointer; justify-self:start; }
@@ -91,7 +92,7 @@ plugins: [frontdoor({ app: { name: 'SkyBook' } }), react()]
       (booking, checkout, onboarding, admin). You get hands-on integration help, and we learn
       what agents need to do in your product.</p>
     <p id="closed">Signups open soon. Until then, <a href="https://github.com/front-door-dev/frontdoor">follow the project on GitHub</a>.</p>
-    <form id="signup" data-endpoint="" hidden>
+    <form id="signup" data-endpoint="https://formspree.io/f/xeakplyn" hidden>
       <label>Work email <input type="email" name="email" required autocomplete="email"></label>
       <label>Company <input name="company" required autocomplete="organization"></label>
       <label>Your stack
@@ -100,13 +101,15 @@ plugins: [frontdoor({ app: { name: 'SkyBook' } }), react()]
         </select>
       </label>
       <label>What should agents be able to do in your app? <textarea name="useCase" rows="3"></textarea></label>
-      <label class="check"><input type="checkbox" name="partner" checked> I'd like a 30-minute design-partner call</label>
+      <label class="check"><input type="checkbox" name="partner"> I'd like a 30-minute design-partner call</label>
+      <input class="trap" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="note">We use this only to contact you about Frontdoor. See the <a href="privacy.html">privacy notice</a>.</p>
       <button type="submit">Join the waitlist</button>
       <p role="status" aria-live="polite"></p>
     </form>
   </section>
 </main>
-<footer>Frontdoor is open source (MIT). © 2026 Frontdoor contributors.</footer>
+<footer>Frontdoor is open source (MIT). © 2026 Frontdoor contributors. <a href="privacy.html">Privacy</a></footer>
 <script>
   // The form stays hidden until data-endpoint is set to a form backend (see site/README.md).
   const form = document.getElementById('signup');
@@ -116,8 +119,11 @@ plugins: [frontdoor({ app: { name: 'SkyBook' } }), react()]
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const endpoint = form.dataset.endpoint;
-    const res = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(Object.fromEntries(new FormData(form))) }).catch(() => null);
+    const button = form.querySelector('button');
+    button.disabled = true;
+    const res = await fetch(endpoint, { method: 'POST', headers: { accept: 'application/json' },
+      body: new FormData(form) }).catch(() => null);
+    button.disabled = false;
     status.textContent = res && res.ok ? "Thanks, you're on the list. We'll be in touch." : 'Something went wrong. Please try again.';
     if (res && res.ok) form.reset();
   });
