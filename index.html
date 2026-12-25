@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frontdoor: FastAPI for the agentic web</title>
-<meta name="description" content="Frontdoor compiles your React app into typed WebMCP tools for AI agents. No hand-written hooks.">
+<meta name="description" content="Frontdoor compiles your React, Next.js, Vue, Nuxt, Angular, or SvelteKit app into typed WebMCP tools for AI agents. No hand-written hooks.">
 <link rel="canonical" href="https://frontdoor.mykka.ai/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://frontdoor.mykka.ai/">
 <meta property="og:title" content="Frontdoor: FastAPI for the agentic web">
-<meta property="og:description" content="Frontdoor compiles your React app into typed WebMCP tools for AI agents. No hand-written hooks.">
+<meta property="og:description" content="Frontdoor compiles your React, Next.js, Vue, Nuxt, Angular, or SvelteKit app into typed WebMCP tools for AI agents. No hand-written hooks.">
 <style>
   :root { --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --brand:#1d4ed8; --bg:#f8fafc; }
   * { box-sizing: border-box; }
@@ -51,12 +51,12 @@
 </header>
 <main>
   <div class="hero">
-    <h1>Your React app is already an API for agents.</h1>
+    <h1>Your web app is already an API for agents.</h1>
     <p class="lede">Frontdoor compiles your routes, forms and buttons into typed
-      <strong>WebMCP</strong> tools at build time. You write no hooks and no separate API,
-      your app's own validation still applies, and a human approves anything risky.</p>
+      <strong>WebMCP</strong> tools at build time across React, Next.js, Vue, Nuxt, Angular, and SvelteKit.
+      You write no hooks and no separate API, your app's own validation still applies, and a human approves anything risky.</p>
     <a class="cta" href="https://github.com/front-door-dev/frontdoor">View on GitHub</a>
-    <p class="note">Pre-release. The packages are not on npm yet; try them from the repository.</p>
+    <p class="note">v0.2.0 live on npm (MIT): <code>pnpm add @front-door/react &amp;&amp; pnpm add -D @front-door/vite</code> — adapters also available for Next.js, Webpack/Rsbuild, Vue, Nuxt, Angular, and SvelteKit.</p>
   </div>
 
   <section id="how">
@@ -97,14 +97,14 @@ plugins: [frontdoor({ app: { name: 'SkyBook' } }), react()]
       <label>Company <input name="company" required autocomplete="organization"></label>
       <label>Your stack
         <select name="stack">
-          <option>React + Vite</option><option>Next.js</option><option>Other React</option><option>Not React</option>
+          <option>React + Vite</option><option>Next.js</option><option>React (Webpack / Rsbuild / Remix)</option><option>Vue / Nuxt</option><option>Angular</option><option>SvelteKit</option><option>Other</option>
         </select>
       </label>
       <label>What should agents be able to do in your app? <textarea name="useCase" rows="3"></textarea></label>
       <label class="check"><input type="checkbox" name="partner"> I'd like a 30-minute design-partner call</label>
       <input class="trap" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="note">We use this only to contact you about Frontdoor. See the <a href="privacy.html">privacy notice</a>.</p>
-      <button type="submit">Join the waitlist</button>
+      <button type="submit">Apply as a design partner</button>
       <p role="status" aria-live="polite"></p>
     </form>
   </section>
