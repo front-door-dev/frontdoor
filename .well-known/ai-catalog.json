@@ -1,0 +1,41 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Frontdoor",
+    "identifier": "frontdoor.mykka.ai"
+  },
+  "entries": [
+    {
+      "identifier": "urn:frontdoor:frontdoor.mykka.ai:webmcp",
+      "displayName": "Frontdoor (in-browser tools)",
+      "description": "Build-time compiler and browser runtime that turns React, Next.js, Vue, Nuxt, Angular, and SvelteKit apps into typed WebMCP tools for AI agents.",
+      "mediaType": "application/vnd.frontdoor.webmcp+json",
+      "url": "https://frontdoor.mykka.ai/",
+      "representativeQueries": [
+        "Fill in and submit the design-partner application form on /."
+      ],
+      "capabilities": [
+        {
+          "name": "apply_as_design_partner",
+          "description": "Fill in and submit the design-partner application form on /.",
+          "route": "/",
+          "requiresConfirmation": true
+        }
+      ]
+    },
+    {
+      "identifier": "urn:frontdoor:frontdoor.mykka.ai:bridge",
+      "displayName": "Frontdoor (headless JSON/diff bridge)",
+      "mediaType": "application/vnd.frontdoor.bridge+json",
+      "url": "https://frontdoor.mykka.ai/.well-known/frontdoor/manifest.json",
+      "capabilities": [
+        {
+          "name": "apply_as_design_partner",
+          "description": "Fill in and submit the design-partner application form on /.",
+          "route": "/",
+          "requiresConfirmation": true
+        }
+      ]
+    }
+  ]
+}

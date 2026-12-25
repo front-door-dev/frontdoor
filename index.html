@@ -3,13 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frontdoor: FastAPI for the agentic web</title>
-<meta name="description" content="Frontdoor compiles your React, Next.js, Vue, Nuxt, Angular, or SvelteKit app into typed WebMCP tools for AI agents. No hand-written hooks.">
+<title>Frontdoor — Compile React, Next.js, Vue, Angular &amp; SvelteKit Apps into WebMCP Tools for AI Agents</title>
+<meta name="description" content="Open-source build-time compiler (MIT, v0.2.0 on npm) that turns existing React, Next.js, Vue 3, Nuxt 4, Angular 21, and SvelteKit 2 UIs into typed WebMCP tools for AI browser agents—with 13.1x fewer tokens and human confirmation guardrails.">
 <link rel="canonical" href="https://frontdoor.mykka.ai/">
+<link rel="alternate" type="text/plain" href="https://frontdoor.mykka.ai/llms.txt" title="LLM Documentation">
+<link rel="ai-catalog" type="application/json" href="https://frontdoor.mykka.ai/.well-known/ai-catalog.json">
+
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Frontdoor">
 <meta property="og:url" content="https://frontdoor.mykka.ai/">
-<meta property="og:title" content="Frontdoor: FastAPI for the agentic web">
-<meta property="og:description" content="Frontdoor compiles your React, Next.js, Vue, Nuxt, Angular, or SvelteKit app into typed WebMCP tools for AI agents. No hand-written hooks.">
+<meta property="og:title" content="Frontdoor — Compile Web Apps into Typed WebMCP Tools for AI Agents">
+<meta property="og:description" content="Turn existing React, Next.js, Vue, Nuxt, Angular &amp; SvelteKit routes, forms, and UI controls into typed tools for AI agents. 13.1x fewer tokens than DOM scraping, with human approval guardrails.">
+<meta property="og:image" content="https://frontdoor.mykka.ai/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Frontdoor: compile React, Next.js, Vue, Nuxt, Angular, and SvelteKit apps into typed WebMCP tools with 13.1x fewer tokens than accessibility-tree scraping.">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Frontdoor — Compile Web Apps into Typed WebMCP Tools for AI Agents">
+<meta name="twitter:description" content="Open-source build-time compiler for React, Next.js, Vue, Nuxt, Angular &amp; SvelteKit. 13.1x fewer tokens than accessibility-tree scraping, with human-in-the-loop guardrails.">
+<meta name="twitter:image" content="https://frontdoor.mykka.ai/og.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://frontdoor.mykka.ai/#website",
+      "name": "Frontdoor",
+      "url": "https://frontdoor.mykka.ai/",
+      "description": "Open-source build-time compiler and browser runtime that turns web applications into typed WebMCP tools for AI agents."
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://frontdoor.mykka.ai/#source",
+      "name": "Frontdoor",
+      "version": "0.2.0",
+      "codeRepository": "https://github.com/front-door-dev/frontdoor",
+      "license": "https://opensource.org/licenses/MIT",
+      "programmingLanguage": "TypeScript",
+      "runtimePlatform": ["React", "Next.js", "Vue.js", "Nuxt", "Angular", "SvelteKit", "Vite", "Webpack", "Rspack"],
+      "description": "Build-time AST compiler and runtime that extracts routes, form validation schemas, and interactive UI controls into typed WebMCP tools and /.well-known/ai-catalog.json manifests."
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://frontdoor.mykka.ai/#app",
+      "name": "Frontdoor",
+      "url": "https://frontdoor.mykka.ai/",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Cross-platform (Web Browser, Node.js)",
+      "softwareVersion": "0.2.0",
+      "license": "https://opensource.org/licenses/MIT",
+      "image": "https://frontdoor.mykka.ai/og.png",
+      "screenshot": "https://frontdoor.mykka.ai/demo.gif",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "sameAs": [
+        "https://github.com/front-door-dev/frontdoor",
+        "https://www.npmjs.com/package/@front-door/core",
+        "https://www.npmjs.com/package/@front-door/compiler",
+        "https://www.npmjs.com/package/@front-door/react",
+        "https://www.npmjs.com/package/@front-door/vite",
+        "https://www.npmjs.com/package/@front-door/next",
+        "https://www.npmjs.com/package/@front-door/unplugin",
+        "https://www.npmjs.com/package/@front-door/vue",
+        "https://www.npmjs.com/package/@front-door/nuxt",
+        "https://www.npmjs.com/package/@front-door/angular",
+        "https://www.npmjs.com/package/@front-door/sveltekit"
+      ]
+    }
+  ]
+}
+</script>
+
 <style>
   :root { --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --brand:#1d4ed8; --bg:#f8fafc; }
   * { box-sizing: border-box; }
@@ -17,21 +87,32 @@
   main, header, footer { max-width: 980px; margin: 0 auto; padding: 0 24px; }
   header { display:flex; justify-content:space-between; align-items:center; padding-top:20px; }
   header a { color:var(--muted); text-decoration:none; margin-left:20px; }
-  @media (max-width: 600px) { header { flex-direction:column; align-items:flex-start; gap:8px; } nav { display:flex; flex-wrap:wrap; gap:4px 16px; } header a { margin-left:0; } }
+  @media (max-width: 640px) { header { flex-direction:column; align-items:flex-start; gap:8px; } nav { display:flex; flex-wrap:wrap; gap:4px 16px; } header a { margin-left:0; } }
   .logo { font-weight:800; font-size:20px; color:var(--ink); margin:0; }
-  .hero { padding: 72px 0 40px; }
-  h1 { font-size: clamp(34px, 6vw, 56px); line-height:1.08; margin:0 0 18px; letter-spacing:-.02em; }
-  .lede { font-size: 20px; color: var(--muted); max-width: 680px; }
-  .cta { display:inline-block; margin-top:24px; background:var(--brand); color:#fff; padding:12px 20px; border-radius:10px; text-decoration:none; font-weight:600; }
+  .hero { padding: 64px 0 40px; }
+  h1 { font-size: clamp(34px, 6vw, 54px); line-height:1.08; margin:0 0 18px; letter-spacing:-.02em; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 720px; }
+  .cta-row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:24px; }
+  .cta { display:inline-block; background:var(--brand); color:#fff; padding:12px 20px; border-radius:10px; text-decoration:none; font-weight:600; }
+  .cta-sec { display:inline-block; background:var(--bg); color:var(--ink); border:1px solid var(--line); padding:11px 18px; border-radius:10px; text-decoration:none; font-weight:600; }
   section { padding: 40px 0; border-top:1px solid var(--line); }
-  h2 { font-size: 28px; margin: 0 0 16px; }
+  h2 { font-size: 28px; margin: 0 0 16px; letter-spacing:-.01em; }
+  h3 { font-size: 18px; margin: 0 0 6px; }
   .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
   .card { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
-  .card h3 { margin:0 0 6px; font-size:18px; }
   .card p { margin:0; color:var(--muted); font-size:15px; }
   pre { background:#0f172a; color:#e2e8f0; padding:16px 18px; border-radius:12px; overflow:auto; font-size:14px; line-height:1.5; }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.92em; }
   .bench img { width:100%; max-width:760px; border:1px solid var(--line); border-radius:12px; }
   .note { font-size:14px; color:var(--muted); }
+  .table-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:12px; margin-top:16px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; text-align:left; }
+  th, td { padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--bg); font-weight:700; }
+  tr:last-child td { border-bottom:0; }
+  details { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin-bottom:12px; }
+  summary { font-weight:700; font-size:17px; cursor:pointer; }
+  details p { margin:10px 0 0; color:var(--muted); font-size:15.5px; }
   form[hidden], [hidden] { display:none !important; }
   form { display:grid; gap:12px; max-width:520px; }
   label { display:grid; gap:4px; font-weight:600; font-size:15px; }
@@ -47,53 +128,128 @@
 <body>
 <header>
   <p class="logo">frontdoor</p>
-  <nav><a href="#how">How it works</a><a href="#benchmark">Benchmark</a><a href="#join">Design partners</a><a href="https://github.com/front-door-dev/frontdoor">GitHub</a></nav>
+  <nav>
+    <a href="#how">How it works</a>
+    <a href="#stacks">Stacks</a>
+    <a href="#benchmark">Benchmark</a>
+    <a href="#faq">FAQ</a>
+    <a href="#join">Design partners</a>
+    <a href="https://github.com/front-door-dev/frontdoor">GitHub</a>
+  </nav>
 </header>
 <main>
   <div class="hero">
-    <h1>Your web app is already an API for agents.</h1>
-    <p class="lede">Frontdoor compiles your routes, forms and buttons into typed
-      <strong>WebMCP</strong> tools at build time across React, Next.js, Vue, Nuxt, Angular, and SvelteKit.
-      You write no hooks and no separate API, your app's own validation still applies, and a human approves anything risky.</p>
-    <a class="cta" href="https://github.com/front-door-dev/frontdoor">View on GitHub</a>
-    <p class="note">v0.2.0 live on npm (MIT): <code>pnpm add @front-door/react &amp;&amp; pnpm add -D @front-door/vite</code> — adapters also available for Next.js, Webpack/Rsbuild, Vue, Nuxt, Angular, and SvelteKit.</p>
-    <img src="demo.gif" alt="Side-by-side demo: scraping agent vs Frontdoor typed tools completing a flight booking with human payment approval and 13.6x fewer tokens." style="display:block;width:100%;max-width:860px;margin-top:28px;border-radius:12px;border:1px solid var(--line);">
+    <h1>Your web app is already an API for AI agents.</h1>
+    <p class="lede"><strong>Frontdoor</strong> is an open-source build-time compiler and browser runtime that turns your existing
+      routes, forms, and UI controls into typed <strong>WebMCP</strong> tools across <strong>React, Next.js, Vue, Nuxt, Angular, and SvelteKit</strong>.
+      You write no tool hooks and no duplicate API, your app's validation still runs, and a human approves anything risky.</p>
+    <div class="cta-row">
+      <a class="cta" href="https://github.com/front-door-dev/frontdoor">View on GitHub</a>
+      <a class="cta-sec" href="https://github.com/front-door-dev/frontdoor/blob/main/docs/support.md">Support Matrix</a>
+    </div>
+    <p class="note">v0.2.0 live on npm (MIT): <code>pnpm add @front-door/react &amp;&amp; pnpm add -D @front-door/vite</code></p>
+    <img src="demo.gif" alt="Side-by-side demo: scraping agent vs Frontdoor typed tools completing a flight booking with human payment approval and 13.6x fewer tokens." style="display:block;width:100%;max-width:860px;margin-top:24px;border-radius:12px;border:1px solid var(--line);">
   </div>
 
   <section id="how">
-    <h2>Three changes. That's the integration.</h2>
-<pre><code>// vite.config.ts
+    <h2>How Frontdoor compiles UIs into WebMCP tools</h2>
+    <p>Instead of forcing AI browser agents to scrape raw HTML or 300k-token accessibility trees, Frontdoor analyzes your frontend AST at build time, extracts typed JSON Schemas from your existing form validators, and registers page-scoped tools in the user's live session:</p>
+<pre><code>// 1. vite.config.ts (or withFrontdoor() in next.config.mjs, Nuxt module, Angular CLI builder)
 plugins: [frontdoor({ app: { name: 'SkyBook' } }), react()]
 
-// main.tsx
+// 2. main.tsx
 &lt;FrontdoorProvider manifest={manifest} subscribe={subscribe}&gt;
   &lt;RouterProvider router={router} /&gt;
 &lt;/FrontdoorProvider&gt;
 
-// the one button that needs a human
+// 3. Human confirmation on actions that move money or delete data
 &lt;button data-frontdoor-confirm="Pay for this booking?"&gt;Confirm and pay&lt;/button&gt;</code></pre>
     <div class="grid">
-      <div class="card"><h3>Typed tools from your UI</h3><p>React Router routes, React Hook Form + Zod schemas and click handlers become WebMCP tools, scoped to the page they live on.</p></div>
-      <div class="card"><h3>Diffs, not page dumps</h3><p>Every tool result carries a compact diff of what changed, so agents stop re-reading your whole page.</p></div>
-      <div class="card"><h3>Guardrails in markup</h3><p><code>data-frontdoor-confirm</code> puts a human in the loop. <code>data-frontdoor-ignore</code> keeps elements away from agents.</p></div>
-      <div class="card"><h3>Discoverable</h3><p><code>/.well-known/ai-catalog.json</code> tells agents what your app can do. A JSON bridge works today, before browsers ship WebMCP.</p></div>
+      <div class="card"><h3>Typed tools from existing schemas</h3><p>Compiles Zod, Valibot, ArkType, Yup, React Hook Form, Formik, TanStack Form, Server Actions, VeeValidate, Angular Reactive Forms, and Superforms into JSON Schema.</p></div>
+      <div class="card"><h3>State diffs, not DOM dumps</h3><p>Every tool execution returns a compact structural diff of what changed on screen, cutting browser-agent token usage by 13.1× vs accessibility trees.</p></div>
+      <div class="card"><h3>Human-in-the-loop guardrails</h3><p>Payments, refunds, deletes, and cancellations require human approval by default. <code>data-frontdoor-ignore</code> hides sensitive controls from agents.</p></div>
+      <div class="card"><h3>WebMCP + Playwright bridge</h3><p>Emits <code>/.well-known/ai-catalog.json</code>, registers native <code>navigator.modelContext</code> tools, and exposes <code>window.__frontdoor</code> for Playwright &amp; headless agents today.</p></div>
+    </div>
+  </section>
+
+  <section id="stacks">
+    <h2>Supported frameworks, bundlers &amp; npm packages</h2>
+    <p>Every supported adapter is verified in CI against full multi-page conformance applications (flight booking, e-commerce storefront, and back-office SaaS admin) with <code>failOnUncovered: true</code> enforcing 0 uncovered interactive elements.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Stack</th><th>npm Packages (<code>v0.2.0</code>)</th><th>What It Extracts</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>React 18/19 + Vite</strong></td>
+            <td><code>@front-door/vite</code> + <code>@front-door/react</code></td>
+            <td>React Router v6/v7 &amp; Framework Mode, TanStack Router, Remix routes, RHF, Formik, TanStack Form, Zod/Valibot/ArkType/Yup, shadcn/Radix, Headless UI, React Aria, MUI</td>
+          </tr>
+          <tr>
+            <td><strong>Next.js 15 / 16</strong></td>
+            <td><code>@front-door/next</code> + <code>@front-door/react</code></td>
+            <td>App Router &amp; Pages Router layouts/groups/dynamic routes, Server Components (<code>frontdoor_read</code>), <code>'use server'</code> actions &amp; <code>useActionState</code></td>
+          </tr>
+          <tr>
+            <td><strong>React + Webpack 5 / Rsbuild / Rspack</strong></td>
+            <td><code>@front-door/unplugin</code> + <code>@front-door/react</code></td>
+            <td>Bundler-agnostic <code>unplugin</code> adapter for Webpack 5, Rspack, Rsbuild, CRACO, and esbuild with full React compiler coverage</td>
+          </tr>
+          <tr>
+            <td><strong>Vue 3.5 &amp; Nuxt 4</strong></td>
+            <td><code>@front-door/vue</code> / <code>@front-door/nuxt</code></td>
+            <td><code>&lt;script setup&gt;</code> SFCs, Vue Router, Nuxt <code>pages/</code> &amp; auto-imports, <code>v-for</code> keys, VeeValidate (Zod &amp; Valibot), plain <code>v-model</code> forms</td>
+          </tr>
+          <tr>
+            <td><strong>Angular 21</strong></td>
+            <td><code>@front-door/angular</code></td>
+            <td>Angular CLI <code>:application</code> &amp; <code>:dev-server</code> builders, <code>provideFrontdoor()</code>, signals, Angular Router, Reactive Forms, Angular Material</td>
+          </tr>
+          <tr>
+            <td><strong>SvelteKit 2 + Svelte 5</strong></td>
+            <td><code>@front-door/sveltekit</code></td>
+            <td><code>src/routes</code> layouts &amp; dynamic segments, Svelte 5 runes (<code>$props</code>, <code>$state</code>), <code>{#each}</code> keys, Superforms (Zod &amp; Valibot), form actions</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
   <section id="benchmark" class="bench">
-    <h2>About 13× fewer tokens than an accessibility-tree agent</h2>
-    <p>Three booking tasks on our sample flight app, each scripted three ways with the same agent loop. All three ways completed every task.</p>
-    <img src="benchmark.svg" alt="Bar chart: Frontdoor about 25 thousand tokens, accessibility-tree agent about 332 thousand, raw HTML agent about 692 thousand.">
-    <p class="note">Scripted, reproducible benchmark with estimated token counts, not a live model. <a href="https://github.com/front-door-dev/frontdoor/blob/main/docs/benchmark/report.md">Read the report</a>.</p>
+    <h2>13.1× fewer tokens than accessibility-tree scraping</h2>
+    <p>Across three multi-step flight-booking tasks using the identical agent loop and prompt (<code>pnpm bench</code>), Frontdoor completed 100% of tasks in 9 median turns at <strong>25,374 tokens</strong>—versus <strong>331,655 tokens</strong> (24 turns) with accessibility-tree snapshots and <strong>691,756 tokens</strong> with cleaned HTML.</p>
+    <img src="benchmark.svg" alt="Benchmark chart: Frontdoor typed tools used 25,374 tokens versus 331,655 tokens for accessibility-tree scraping (13.1x) and 691,756 tokens for raw HTML (27.3x).">
+    <p class="note">Deterministic reproducible baseline (<code>chars / 4</code> token estimate, no prompt-cache discount); live Claude runner and multi-app head-to-head harness included in <a href="https://github.com/front-door-dev/frontdoor/tree/main/bench"><code>bench/</code></a>. <a href="https://github.com/front-door-dev/frontdoor/blob/main/docs/benchmark/report.md">Read the full benchmark report</a>.</p>
+  </section>
+
+  <section id="faq">
+    <h2>Technical FAQ</h2>
+    <details open>
+      <summary>What is Frontdoor and how does it work with WebMCP?</summary>
+      <p>Frontdoor is an MIT-licensed build-time compiler and lightweight browser runtime that turns existing web applications into typed WebMCP tools (<code>navigator.modelContext.registerTool</code>). WebMCP is the W3C Web Machine Learning Community Group proposal allowing web pages to register structured, schema-validated tools directly inside the browser tab. Rather than hand-authoring and maintaining a separate tool definition for every route, modal, and form, Frontdoor parses your React, Next.js, Vue, Nuxt, Angular, or SvelteKit source code at build time, emits a route-scoped manifest and <code>/.well-known/ai-catalog.json</code>, registers tools only while their UI elements are mounted on screen, and aborts them automatically via <code>AbortSignal</code> on unmount.</p>
+    </details>
+    <details>
+      <summary>Why compile frontend UIs instead of building a separate backend MCP server?</summary>
+      <p>Backend MCP servers work well for headless API integrations, but most customer-facing and enterprise SaaS workflows—multi-step checkouts, onboarding wizards, client-side validation rules, conditional fields, and session-authenticated admin actions—live primarily in the frontend UI. Building a parallel MCP server forces engineering teams to duplicate business logic, permissions, and validation schemas across two surfaces that drift out of sync on every release. Frontdoor executes tool calls directly through your real mounted UI components inside the user's existing authenticated session, reusing your Zod, Valibot, Yup, Reactive Forms, or Server Action validation with zero backend duplication.</p>
+    </details>
+    <details>
+      <summary>How do AI agents call Frontdoor tools today before browsers enable WebMCP by default?</summary>
+      <p>While native <code>navigator.modelContext</code> is shipping behind browser flags, every Frontdoor runtime simultaneously exposes a zero-dependency JSON and <code>postMessage</code> bridge on <code>window.__frontdoor</code> (documented in <code>docs/protocol/bridge.md</code>). Any Playwright, Puppeteer, browser-extension, or headless agent harness can discover tools via <code>/.well-known/ai-catalog.json</code>, inspect live page state and prose via <code>frontdoor_state</code> and <code>frontdoor_read</code>, and execute typed actions with structural state diffs today. When browsers enable native WebMCP, the exact same compiled manifest registers natively without changing application code.</p>
+    </details>
+    <details>
+      <summary>How do human-in-the-loop guardrails prevent unsafe AI agent actions?</summary>
+      <p>Frontdoor enforces human confirmation at both compile time and runtime. The compiler automatically flags payment forms (card numbers, CVC, IBAN) and destructive or financial actions (pay, purchase, refund, delete, cancel, transfer, deactivate) with <code>confirm: true</code>, while skipping opener buttons that merely open your app's own confirmation modal so users are never prompted twice. Developers can customize prompts with <code>data-frontdoor-confirm="Approve this refund?"</code> or hide elements completely with <code>data-frontdoor-ignore</code>. Before executing a guarded action, the runtime pauses and requires an explicit human click in the browser.</p>
+    </details>
   </section>
 
   <section id="join">
     <h2>Design partners</h2>
-    <p>We're looking for a small group of teams whose React apps have real transactional flows
-      (booking, checkout, onboarding, admin). You get hands-on integration help, and we learn
-      what agents need to do in your product.</p>
+    <p>We work hands-on with engineering teams whose web applications have real transactional flows
+      (booking, checkout, quoting, onboarding, SaaS admin). You get direct integration help and early input on
+      agent telemetry, policy controls, and audit logging.</p>
     <p id="closed">Signups open soon. Until then, <a href="https://github.com/front-door-dev/frontdoor">follow the project on GitHub</a>.</p>
-    <form id="signup" data-endpoint="https://formspree.io/f/xeakplyn" hidden>
+    <form id="signup" data-fd-id="fd-site-signup" data-frontdoor-confirm="Submit your design-partner inquiry to Frontdoor?" data-endpoint="https://formspree.io/f/xeakplyn" hidden>
       <label>Work email <input type="email" name="email" required autocomplete="email"></label>
       <label>Company <input name="company" required autocomplete="organization"></label>
       <label>Your stack
@@ -110,9 +266,14 @@ plugins: [frontdoor({ app: { name: 'SkyBook' } }), react()]
     </form>
   </section>
 </main>
-<footer>Frontdoor is open source (MIT). © 2026 Frontdoor contributors. <a href="privacy.html">Privacy</a></footer>
+<footer>
+  Frontdoor is open source (MIT). © 2026 Frontdoor contributors.
+  <a href="https://github.com/front-door-dev/frontdoor">GitHub</a> ·
+  <a href="llms.txt">llms.txt</a> ·
+  <a href=".well-known/ai-catalog.json">ai-catalog.json</a> ·
+  <a href="privacy.html">Privacy</a>
+</footer>
 <script>
-  // The form stays hidden until data-endpoint is set to a form backend (see site/README.md).
   const form = document.getElementById('signup');
   form.hidden = !form.dataset.endpoint;
   document.getElementById('closed').hidden = !form.hidden;
@@ -128,6 +289,57 @@ plugins: [frontdoor({ app: { name: 'SkyBook' } }), react()]
     status.textContent = res && res.ok ? "Thanks, you're on the list. We'll be in touch." : 'Something went wrong. Please try again.';
     if (res && res.ok) form.reset();
   });
+
+  // Dogfood Frontdoor's own window.__frontdoor bridge + WebMCP registration on this static page.
+  (function () {
+    const toolDef = {
+      name: 'apply_as_design_partner',
+      description: 'Fill in and submit the Frontdoor design-partner inquiry form (requires human confirmation).',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          email: { type: 'string', format: 'email' },
+          company: { type: 'string' },
+          stack: { type: 'string', enum: ['React + Vite', 'Next.js', 'React (Webpack / Rsbuild / Remix)', 'Vue / Nuxt', 'Angular', 'SvelteKit', 'Other'] },
+          useCase: { type: 'string' },
+          partner: { type: 'boolean' }
+        },
+        required: ['email', 'company'],
+        additionalProperties: false
+      },
+      async execute(input) {
+        if (!input || !input.email || !input.company) {
+          return { isError: true, content: [{ type: 'text', text: 'email and company are required' }] };
+        }
+        form.elements.email.value = String(input.email);
+        form.elements.company.value = String(input.company);
+        if (input.stack) form.elements.stack.value = String(input.stack);
+        if (input.useCase !== undefined) form.elements.useCase.value = String(input.useCase);
+        if (input.partner !== undefined) form.elements.partner.checked = Boolean(input.partner);
+        if (!window.confirm('Submit your design-partner inquiry to Frontdoor?')) {
+          return { isError: true, content: [{ type: 'text', text: 'The user declined apply_as_design_partner.' }] };
+        }
+        form.requestSubmit();
+        return { content: [{ type: 'text', text: JSON.stringify({ ok: true, action: 'apply_as_design_partner', url: location.pathname }) }] };
+      }
+    };
+    window.__frontdoor = {
+      version: '0.2.0',
+      listTools: () => [{ name: toolDef.name, description: toolDef.description, inputSchema: toolDef.inputSchema }],
+      getState: () => ({
+        url: location.pathname,
+        title: document.title,
+        headings: [...document.querySelectorAll('h1, h2')].map((h) => h.textContent.trim()),
+        tools: [toolDef.name],
+        status: status.textContent || undefined
+      }),
+      read: ({ maxChars = 4000 } = {}) => document.querySelector('main').innerText.slice(0, maxChars),
+      callTool: (name, args) => name === toolDef.name ? toolDef.execute(args) : Promise.reject(new Error('Unknown tool: ' + name))
+    };
+    if (navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
+      try { navigator.modelContext.registerTool(toolDef); } catch (_) {}
+    }
+  })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "cf072883d40a4100a2d5395ccc4f4624"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
