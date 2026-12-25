@@ -39,3 +39,11 @@ const mp4 = join(OUT, 'frontdoor-promo.mp4');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(FRAMES, '%05d.jpg'),
   '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
 console.log(`wrote ${mp4}`);
+
+const gif = join(OUT, 'frontdoor-promo.gif');
+execFileSync('ffmpeg', [
+  '-y', '-loglevel', 'error', '-i', mp4,
+  '-vf', 'fps=12,scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer',
+  gif,
+]);
+console.log(`wrote ${gif}`);

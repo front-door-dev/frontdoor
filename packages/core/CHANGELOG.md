@@ -1,5 +1,11 @@
 # @front-door/core
 
+## 0.2.0
+
+### Minor Changes
+
+- 47f6ab8: Add `frontdoor_read` built-in page reader tool, card/row context and checkbox labels in `frontdoor_state`, redirect reporting (`expected` / `redirected`), async post-action navigation settling, and narrow-screen mobile layout fixes for the confirmation dialog.
+
 ## 0.1.0
 
 ### Minor Changes

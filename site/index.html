@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frontdoor: FastAPI for the agentic web</title>
 <meta name="description" content="Frontdoor compiles your React app into typed WebMCP tools for AI agents. No hand-written hooks.">
+<link rel="canonical" href="https://frontdoor.mykka.ai/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://frontdoor.mykka.ai/">
+<meta property="og:title" content="Frontdoor: FastAPI for the agentic web">
+<meta property="og:description" content="Frontdoor compiles your React app into typed WebMCP tools for AI agents. No hand-written hooks.">
 <style>
   :root { --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --brand:#1d4ed8; --bg:#f8fafc; }
   * { box-sizing: border-box; }
@@ -12,6 +17,7 @@
   main, header, footer { max-width: 980px; margin: 0 auto; padding: 0 24px; }
   header { display:flex; justify-content:space-between; align-items:center; padding-top:20px; }
   header a { color:var(--muted); text-decoration:none; margin-left:20px; }
+  @media (max-width: 600px) { header { flex-direction:column; align-items:flex-start; gap:8px; } nav { display:flex; flex-wrap:wrap; gap:4px 16px; } header a { margin-left:0; } }
   .logo { font-weight:800; font-size:20px; color:var(--ink); margin:0; }
   .hero { padding: 72px 0 40px; }
   h1 { font-size: clamp(34px, 6vw, 56px); line-height:1.08; margin:0 0 18px; letter-spacing:-.02em; }
@@ -26,9 +32,11 @@
   pre { background:#0f172a; color:#e2e8f0; padding:16px 18px; border-radius:12px; overflow:auto; font-size:14px; line-height:1.5; }
   .bench img { width:100%; max-width:760px; border:1px solid var(--line); border-radius:12px; }
   .note { font-size:14px; color:var(--muted); }
+  form[hidden], [hidden] { display:none !important; }
   form { display:grid; gap:12px; max-width:520px; }
   label { display:grid; gap:4px; font-weight:600; font-size:15px; }
   input, select, textarea { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  .trap { position:absolute; left:-9999px; }
   .check { display:flex; gap:8px; align-items:center; font-weight:400; }
   .check input { width:auto; }
   button { font:inherit; font-weight:600; background:var(--brand); color:#fff; border:0; border-radius:10px; padding:12px 20px; cursor:pointer; justify-self:start; }
@@ -39,7 +47,7 @@
 <body>
 <header>
   <p class="logo">frontdoor</p>
-  <nav><a href="#how">How it works</a><a href="#benchmark">Benchmark</a><a href="#join">Design partners</a></nav>
+  <nav><a href="#how">How it works</a><a href="#benchmark">Benchmark</a><a href="#join">Design partners</a><a href="https://github.com/front-door-dev/frontdoor">GitHub</a></nav>
 </header>
 <main>
   <div class="hero">
@@ -47,7 +55,8 @@
     <p class="lede">Frontdoor compiles your routes, forms and buttons into typed
       <strong>WebMCP</strong> tools at build time. You write no hooks and no separate API,
       your app's own validation still applies, and a human approves anything risky.</p>
-    <a class="cta" href="#join">Become a design partner</a>
+    <a class="cta" href="https://github.com/front-door-dev/frontdoor">View on GitHub</a>
+    <p class="note">Pre-release. The packages are not on npm yet; try them from the repository.</p>
   </div>
 
   <section id="how">
@@ -71,18 +80,19 @@ plugins: [frontdoor({ app: { name: 'SkyBook' } }), react()]
   </section>
 
   <section id="benchmark" class="bench">
-    <h2>13.6× fewer tokens than accessibility-tree agents</h2>
-    <p>The same booking tasks with the same agent loop, on our sample flight app. Every arm completed every task.</p>
-    <img src="benchmark.svg" alt="Bar chart: Frontdoor about 24 thousand tokens, accessibility-tree agent about 332 thousand, raw HTML agent about 690 thousand.">
-    <p class="note">Scripted, reproducible benchmark with estimated token counts. Live-model results will be published with the release.</p>
+    <h2>About 13× fewer tokens than an accessibility-tree agent</h2>
+    <p>Three booking tasks on our sample flight app, each scripted three ways with the same agent loop. All three ways completed every task.</p>
+    <img src="benchmark.svg" alt="Bar chart: Frontdoor about 25 thousand tokens, accessibility-tree agent about 332 thousand, raw HTML agent about 692 thousand.">
+    <p class="note">Scripted, reproducible benchmark with estimated token counts, not a live model. <a href="https://github.com/front-door-dev/frontdoor/blob/main/docs/benchmark/report.md">Read the report</a>.</p>
   </section>
 
   <section id="join">
     <h2>Design partners</h2>
-    <p>We're working with a small group of teams whose React apps have real transactional flows
+    <p>We're looking for a small group of teams whose React apps have real transactional flows
       (booking, checkout, onboarding, admin). You get hands-on integration help, and we learn
       what agents need to do in your product.</p>
-    <form id="signup" data-endpoint="">
+    <p id="closed">Signups open soon. Until then, <a href="https://github.com/front-door-dev/frontdoor">follow the project on GitHub</a>.</p>
+    <form id="signup" data-endpoint="https://formspree.io/f/xeakplyn" hidden>
       <label>Work email <input type="email" name="email" required autocomplete="email"></label>
       <label>Company <input name="company" required autocomplete="organization"></label>
       <label>Your stack
@@ -91,27 +101,33 @@ plugins: [frontdoor({ app: { name: 'SkyBook' } }), react()]
         </select>
       </label>
       <label>What should agents be able to do in your app? <textarea name="useCase" rows="3"></textarea></label>
-      <label class="check"><input type="checkbox" name="partner" checked> I'd like a 30-minute design-partner call</label>
+      <label class="check"><input type="checkbox" name="partner"> I'd like a 30-minute design-partner call</label>
+      <input class="trap" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="note">We use this only to contact you about Frontdoor. See the <a href="privacy.html">privacy notice</a>.</p>
       <button type="submit">Join the waitlist</button>
       <p role="status" aria-live="polite"></p>
     </form>
   </section>
 </main>
-<footer>Frontdoor is open source (MIT). © 2026 Frontdoor contributors.</footer>
+<footer>Frontdoor is open source (MIT). © 2026 Frontdoor contributors. <a href="privacy.html">Privacy</a></footer>
 <script>
-  // Set data-endpoint to the form backend before deploying (see site/README.md).
-  // Until then nothing is sent anywhere.
+  // The form stays hidden until data-endpoint is set to a form backend (see site/README.md).
   const form = document.getElementById('signup');
+  form.hidden = !form.dataset.endpoint;
+  document.getElementById('closed').hidden = !form.hidden;
   const status = form.querySelector('[role=status]');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const endpoint = form.dataset.endpoint;
-    if (!endpoint) { status.textContent = 'Signups open soon. Thanks for your interest!'; return; }
-    const res = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(Object.fromEntries(new FormData(form))) }).catch(() => null);
+    const button = form.querySelector('button');
+    button.disabled = true;
+    const res = await fetch(endpoint, { method: 'POST', headers: { accept: 'application/json' },
+      body: new FormData(form) }).catch(() => null);
+    button.disabled = false;
     status.textContent = res && res.ok ? "Thanks, you're on the list. We'll be in touch." : 'Something went wrong. Please try again.';
     if (res && res.ok) form.reset();
   });
 </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "cf072883d40a4100a2d5395ccc4f4624"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

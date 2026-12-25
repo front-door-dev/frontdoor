@@ -1,5 +1,28 @@
 # @front-door/vite
 
+## 0.2.0
+
+### Minor Changes
+
+- c4da3d8: Role-less clickables and helper-spread fields become tools.
+
+  - A `<div onClick>` or `<span onClick>` with no interactive role is now a click tool when it has a readable label (text, `aria-label`, `title`) or is one item of a keyed list. Swatches and size tiles rendered from `colors.map(...)` become `choose_color` / `choose_size`, keyed by option. Wrappers and backdrops that contain real controls, unlabelled one-offs and `stopPropagation` handlers are still skipped.
+  - New `data-frontdoor-tool="name"` marker forces a tool with that name.
+  - Handlers spread from a helper defined in the same file (`<TextField {...field('city')} />` where `field` returns `{ value, onChange }`) are now seen, so those fields get `set_*` tools.
+
+- e0f2381: Compile typed input schemas for plain `useState` + `onSubmit` forms and `role="search"` typeahead forms, skip duplicate auto-guards on dialog openers, apply RHF `defaultValues` to schemas + fill popover steppers, disambiguate generic tool names with component context, and emit `frontdoor-coverage.json` with `failOnUncovered`.
+
+### Patch Changes
+
+- d1a8537: Extract the framework-neutral React and JSX compiler core into `@front-door/compiler` (including `applyInjections`, Next.js App Router route scanning, `next/link`, and `<form action={fn}>` extraction), leaving `@front-door/vite` as a thin Vite plugin adapter.
+- Updated dependencies [4415d68]
+- Updated dependencies [aa28c4d]
+- Updated dependencies [d1a8537]
+- Updated dependencies [fc0c030]
+- Updated dependencies [47f6ab8]
+  - @front-door/compiler@0.2.0
+  - @front-door/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

@@ -20,5 +20,15 @@ export function toolsFromManifest(manifest: FrontdoorManifest): AgentTool[] {
     description: 'Current page: route, available tools, headings, messages, list items with their keys, disabled tools and form errors.',
     input_schema: { type: 'object', properties: {} },
   });
+  tools.push({
+    name: 'frontdoor_read',
+    description: 'Read the page main content as compact text (headings, paragraphs, tables, policies, reviews). Pass section to read one heading.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        section: { type: 'string' },
+      },
+    },
+  });
   return tools;
 }

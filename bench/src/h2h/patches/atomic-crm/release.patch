@@ -1,0 +1,186 @@
+diff --git a/src/components/atomic-crm/contacts/ContactAside.tsx b/src/components/atomic-crm/contacts/ContactAside.tsx
+index 5e0831b..d8743b6 100644
+--- a/src/components/atomic-crm/contacts/ContactAside.tsx
++++ b/src/components/atomic-crm/contacts/ContactAside.tsx
+@@ -1,6 +1,13 @@
+ import { useRecordContext, useTranslate } from "ra-core";
+ import { EditButton } from "@/components/admin/edit-button";
+ import { DeleteButton } from "@/components/admin";
++import { Button } from "@/components/ui/button";
++import {
++  DropdownMenu,
++  DropdownMenuContent,
++  DropdownMenuItem,
++  DropdownMenuTrigger,
++} from "@/components/ui/dropdown-menu";
+ import { ReferenceManyField } from "@/components/admin/reference-many-field";
+ import { ShowButton } from "@/components/admin/show-button";
+ 
+@@ -74,10 +81,18 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
+             <ContactMergeButton />
+           </div>
+           <div className="mt-6 pt-6 border-t hidden sm:flex flex-col gap-2 items-start">
+-            <DeleteButton
+-              className="h-6 cursor-pointer hover:bg-destructive/10! text-destructive! border-destructive! focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40"
+-              size="sm"
+-            />
++            <DropdownMenu>
++              <DropdownMenuTrigger
++                render={<Button variant="outline" size="sm" />}
++              >
++                More actions
++              </DropdownMenuTrigger>
++              <DropdownMenuContent>
++                <DropdownMenuItem closeOnClick={false}>
++                  <DeleteButton size="sm" variant="ghost" />
++                </DropdownMenuItem>
++              </DropdownMenuContent>
++            </DropdownMenu>
+           </div>
+         </>
+       )}
+diff --git a/src/components/atomic-crm/contacts/ContactCreate.tsx b/src/components/atomic-crm/contacts/ContactCreate.tsx
+index d862314..b806f90 100644
+--- a/src/components/atomic-crm/contacts/ContactCreate.tsx
++++ b/src/components/atomic-crm/contacts/ContactCreate.tsx
+@@ -2,7 +2,8 @@ import { CreateBase, Form, useGetIdentity, type MutationMode } from "ra-core";
+ import { Card, CardContent } from "@/components/ui/card";
+ 
+ import { ContactInputs } from "./ContactInputs";
+-import { FormToolbar } from "../layout/FormToolbar";
++import { CancelButton } from "@/components/admin/cancel-button";
++import { SaveButton } from "@/components/admin/form";
+ import {
+   cleanupContactForCreate,
+   defaultEmailJsonb,
+@@ -34,7 +35,10 @@ export const ContactCreate = ({
+             <Card>
+               <CardContent>
+                 <ContactInputs />
+-                <FormToolbar />
++                <div role="toolbar" className="flex justify-end gap-2 pt-4">
++                  <CancelButton />
++                  <SaveButton label="Add contact" />
++                </div>
+               </CardContent>
+             </Card>
+           </Form>
+diff --git a/src/components/atomic-crm/contacts/ContactInputs.tsx b/src/components/atomic-crm/contacts/ContactInputs.tsx
+index fe55dca..8c9ac85 100644
+--- a/src/components/atomic-crm/contacts/ContactInputs.tsx
++++ b/src/components/atomic-crm/contacts/ContactInputs.tsx
+@@ -20,7 +20,8 @@ import { SimpleFormIterator } from "@/components/admin/simple-form-iterator";
+ 
+ import ImageEditorField from "../misc/ImageEditorField";
+ import { isLinkedinUrl } from "../misc/isLinkedInUrl";
+-import { StatusSelector } from "../notes";
++import { useConfigurationContext } from "../root/ConfigurationContext";
++import { Button } from "@/components/ui/button";
+ import type { Sale, Contact } from "../types";
+ import { AutocompleteCompanyInput } from "../companies/AutocompleteCompanyInput.tsx";
+ import {
+@@ -103,7 +104,7 @@ const ContactPositionInputs = () => {
+       <h6 className="text-lg font-semibold">
+         {translate("resources.contacts.field_categories.position")}
+       </h6>
+-      <TextInput source="title" helperText={false} />
++      <TextInput source="title" validate={required()} helperText={false} />
+       <ReferenceInput source="company_id" reference="companies" perPage={10}>
+         <AutocompleteCompanyInput label="resources.contacts.fields.company_id" />
+       </ReferenceInput>
+@@ -256,6 +257,7 @@ export const ContactStatusSelector = () => {
+   const record = useRecordContext<Contact>();
+   const [update] = useUpdate<Contact>();
+   const notify = useNotify();
++  const { noteStatuses } = useConfigurationContext();
+   if (!record) return null;
+ 
+   const handleStatusChange = (nextStatus: string) => {
+@@ -288,12 +290,19 @@ export const ContactStatusSelector = () => {
+   };
+ 
+   return (
+-    <div className="[&_button]:w-auto">
+-      <StatusSelector
+-        status={record?.status}
+-        setStatus={handleStatusChange}
+-        triggerClassName="w-full"
+-      />
++    <div role="group" aria-label="Status" className="flex flex-wrap gap-1">
++      {noteStatuses.map((status) => (
++        <Button
++          key={status.value}
++          type="button"
++          size="sm"
++          variant={record.status === status.value ? "default" : "outline"}
++          aria-pressed={record.status === status.value}
++          onClick={() => handleStatusChange(status.value)}
++        >
++          {status.label}
++        </Button>
++      ))}
+     </div>
+   );
+ };
+diff --git a/src/components/atomic-crm/deals/DealEmpty.tsx b/src/components/atomic-crm/deals/DealEmpty.tsx
+index 986d6b1..05ea456 100644
+--- a/src/components/atomic-crm/deals/DealEmpty.tsx
++++ b/src/components/atomic-crm/deals/DealEmpty.tsx
+@@ -12,7 +12,7 @@ import { DealCreate } from "./DealCreate";
+ export const DealEmpty = ({ children }: { children?: ReactNode }) => {
+   const translate = useTranslate();
+   const location = useLocation();
+-  const matchCreate = matchPath("/deals/create", location.pathname);
++  const matchCreate = matchPath("/deals/new", location.pathname);
+   const appbarHeight = useAppBarHeight();
+ 
+   // get Contact data
+diff --git a/src/components/atomic-crm/deals/DealList.tsx b/src/components/atomic-crm/deals/DealList.tsx
+index c85f12c..8b927de 100644
+--- a/src/components/atomic-crm/deals/DealList.tsx
++++ b/src/components/atomic-crm/deals/DealList.tsx
+@@ -6,10 +6,10 @@ import {
+   useListContext,
+   useTranslate,
+ } from "ra-core";
+-import { matchPath, useLocation } from "react-router";
++import { Link, matchPath, useLocation } from "react-router";
++import { buttonVariants } from "@/components/ui/button";
+ import { AutocompleteArrayInput } from "@/components/admin/autocomplete-array-input";
+ import { AutocompleteInput } from "@/components/admin/autocomplete-input";
+-import { CreateButton } from "@/components/admin/create-button";
+ import { ExportButton } from "@/components/admin/export-button";
+ import { List } from "@/components/admin/list";
+ import { ReferenceInput } from "@/components/admin/reference-input";
+@@ -95,7 +95,7 @@ const DealList = () => {
+ 
+ const DealLayout = () => {
+   const location = useLocation();
+-  const matchCreate = matchPath("/deals/create", location.pathname);
++  const matchCreate = matchPath("/deals/new", location.pathname);
+   const matchShow = matchPath("/deals/:id/show", location.pathname);
+   const matchEdit = matchPath("/deals/:id", location.pathname);
+ 
+@@ -124,12 +124,21 @@ const DealLayout = () => {
+   );
+ };
+ 
++const NewDealButton = () => {
++  const translate = useTranslate();
++  return (
++    <Link to="/deals/new" className={buttonVariants({ variant: "outline" })}>
++      {translate("resources.deals.action.new")}
++    </Link>
++  );
++};
++
+ const DealActions = () => (
+   <TopToolbar>
+     <FilterButton />
+     <DataImportButton resource="deals" />
+     <ExportButton />
+-    <CreateButton label="resources.deals.action.new" />
++    <NewDealButton />
+   </TopToolbar>
+ );
+ 

@@ -26,6 +26,17 @@ export function matchRoute(pattern: string, pathname: string): Record<string, st
   return path.length === pat.length ? params : null;
 }
 
+/** The route a path belongs to, the way routers choose: `/issues/new` before `/issues/:id` before `/*`, whatever their order. */
+export function findRoute<R extends { path: string }>(routes: readonly R[], pathname: string): { route: R; params: Record<string, string> } | undefined {
+  const rank = (path: string) => path.split('/').filter(Boolean).map((seg) => (seg.includes('*') ? 0 : seg.startsWith(':') ? 1 : 2)).join('') + (path.endsWith('*') ? '' : '3');
+  let best: { route: R; params: Record<string, string>; rank: string } | undefined;
+  for (const route of routes) {
+    const params = matchRoute(route.path, pathname);
+    if (params && (!best || rank(route.path) > best.rank)) best = { route, params, rank: rank(route.path) };
+  }
+  return best;
+}
+
 /** Make pushState/replaceState observable (SPA routers don't fire popstate for them). */
 function patchHistory(win: Window) {
   const h = win.history as History & { [PATCHED]?: boolean };

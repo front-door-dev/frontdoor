@@ -1,0 +1,122 @@
+{
+  "name": "@front-door/unplugin",
+  "version": "0.2.0",
+  "description": "Bundler-agnostic Frontdoor build adapter for Webpack 5, Rspack, Rsbuild, CRACO, esbuild, Rollup, and Vite.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js",
+      "require": "./dist/vite.cjs"
+    },
+    "./webpack": {
+      "types": "./dist/webpack.d.ts",
+      "import": "./dist/webpack.js",
+      "require": "./dist/webpack.cjs"
+    },
+    "./rspack": {
+      "types": "./dist/rspack.d.ts",
+      "import": "./dist/rspack.js",
+      "require": "./dist/rspack.cjs"
+    },
+    "./rsbuild": {
+      "types": "./dist/rsbuild.d.ts",
+      "import": "./dist/rsbuild.js",
+      "require": "./dist/rsbuild.cjs"
+    },
+    "./esbuild": {
+      "types": "./dist/esbuild.d.ts",
+      "import": "./dist/esbuild.js",
+      "require": "./dist/esbuild.cjs"
+    },
+    "./craco": {
+      "types": "./dist/craco.d.ts",
+      "import": "./dist/craco.js",
+      "require": "./dist/craco.cjs"
+    },
+    "./client": {
+      "types": "./client.d.ts"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "vite": [
+        "./dist/vite.d.ts"
+      ],
+      "webpack": [
+        "./dist/webpack.d.ts"
+      ],
+      "rspack": [
+        "./dist/rspack.d.ts"
+      ],
+      "rsbuild": [
+        "./dist/rsbuild.d.ts"
+      ],
+      "esbuild": [
+        "./dist/esbuild.d.ts"
+      ],
+      "craco": [
+        "./dist/craco.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist",
+    "client.d.ts",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsup",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/front-door-dev/frontdoor.git",
+    "directory": "packages/unplugin"
+  },
+  "homepage": "https://github.com/front-door-dev/frontdoor#readme",
+  "bugs": {
+    "url": "https://github.com/front-door-dev/frontdoor/issues"
+  },
+  "keywords": [
+    "unplugin",
+    "webpack",
+    "rspack",
+    "rsbuild",
+    "craco",
+    "esbuild",
+    "webmcp",
+    "ai-agents",
+    "ai-catalog"
+  ],
+  "dependencies": {
+    "@front-door/compiler": "workspace:^",
+    "@front-door/core": "workspace:^",
+    "unplugin": "^2.3.11"
+  },
+  "devDependencies": {
+    "@rspack/core": "^1.3.12",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.4",
+    "esbuild": "^0.25.12",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.8",
+    "webpack": "^5.99.9",
+    "zod": "^4.6.7"
+  }
+}

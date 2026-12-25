@@ -1,19 +1,23 @@
 # Frontdoor
 
+[![CI](https://github.com/front-door-dev/frontdoor/actions/workflows/ci.yml/badge.svg)](https://github.com/front-door-dev/frontdoor/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **FastAPI for the agentic web.** Frontdoor compiles your existing React app into
 [WebMCP](https://github.com/webmachinelearning/webmcp) tools that AI agents can call directly.
 You don't write hooks, tool definitions or a separate API.
 
 ```
 SkyBook (sample app) · 3 booking tasks · same model, loop and prompt
-frontdoor        ██ 24,459 tokens
-accessibility    ██████████████████████ 331,655   (13.6×)
-raw HTML         ███████████████████████████████████████████████ 690,027   (28.2×)
+frontdoor        ██ 25,374 tokens
+accessibility    ██████████████████████ 331,655   (13.1×)
+raw HTML         ███████████████████████████████████████████████ 691,756   (27.3×)
 ```
 
 <sub>Scripted, reproducible run (`pnpm bench`), tokens estimated. See [docs/benchmark](docs/benchmark/report.md).</sub>
 
-> **Status: pre-release (0.1.0-alpha).** The packages are not on npm yet. Try them from this repo.
+> **Status: early (0.x).** It works in the apps listed in [`docs/support.md`](docs/support.md), and minor versions may still
+> change the API.
 
 ## Why
 
@@ -36,6 +40,8 @@ Frontdoor writes them for you at build time:
   hides an element from agents.
 
 ## Quickstart (3 steps)
+
+This is for React on Vite. For another framework or bundler, follow the README of its [package](#packages).
 
 **1. Install**
 
@@ -82,9 +88,18 @@ That's the whole integration. In the sample app it was
 | Package | What it does |
 | --- | --- |
 | [`@front-door/core`](packages/core) | Framework-agnostic manifest IR, WebMCP and ai-catalog emitters, state diffs, the JSON bridge protocol |
-| [`@front-door/vite`](packages/vite/README.md) | Build-time compiler for React + Vite (routes, RHF + Zod forms, handlers) |
-| [`@front-door/react`](packages/react/README.md) | Runtime: `<FrontdoorProvider>`, tool lifecycle, executor, guardrails, `window.__frontdoor` bridge |
+| [`@front-door/compiler`](packages/compiler) | Framework-neutral React and JSX compiler core (routes, RHF + Zod and plain forms, actions, coverage report) |
+| [`@front-door/vite`](packages/vite/README.md) | Vite build-time adapter over `@front-door/compiler` |
+| [`@front-door/next`](packages/next/README.md) | Next.js adapter: build and provider |
+| [`@front-door/unplugin`](packages/unplugin/README.md) | Build-time adapter for React on Webpack, Rspack, Rsbuild, esbuild and CRACO |
+| [`@front-door/react`](packages/react/README.md) | Runtime: `<FrontdoorProvider>`, tool lifecycle, executor, `frontdoor_state` & `frontdoor_read`, guardrails, `window.__frontdoor` bridge |
+| [`@front-door/vue`](packages/vue/README.md), [`@front-door/nuxt`](packages/nuxt/README.md) | Vue 3 and Nuxt adapters: build and runtime |
+| [`@front-door/angular`](packages/angular/README.md) | Angular CLI adapter: build and runtime |
+| [`@front-door/sveltekit`](packages/sveltekit/README.md) | SvelteKit adapter: build and runtime |
+| [`@front-door/adapter-kit`](packages/adapter-kit/README.md) | What the Vue, Nuxt, Angular and SvelteKit adapters share |
 | [`@front-door/bench`](bench) | Agent benchmark: a Claude agent loop, Frontdoor vs scraping hosts |
+
+See [`docs/support.md`](docs/support.md) for the full support matrix and conformance numbers, and [`docs/api-reference.md`](docs/api-reference.md) for plugin and provider options.
 
 ## Agents without WebMCP
 

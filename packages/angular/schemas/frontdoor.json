@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "description": "Frontdoor options.",
+  "properties": {
+    "app": {
+      "type": "object",
+      "description": "Name and description shown to agents.",
+      "additionalProperties": true
+    },
+    "origin": {
+      "type": "string",
+      "description": "Public origin of the site, for example https://example.com."
+    },
+    "srcDirs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Folders to read, relative to the project. Defaults to the project's source root."
+    },
+    "failOnUncovered": {
+      "type": "boolean",
+      "description": "Fail the build when an interactive element gets no tool."
+    },
+    "coverageReport": {
+      "type": [
+        "string",
+        "boolean"
+      ],
+      "description": "false to leave out frontdoor-coverage.json, or a path to also write it to."
+    },
+    "expectedMisses": {
+      "description": "Uncovered elements to accept: a list, or the path of a JSON file.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "strict": {
+      "type": "boolean",
+      "description": "Fail the build on analysis errors."
+    },
+    "representativeQueries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

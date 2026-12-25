@@ -1,10 +1,18 @@
-import MagicString from 'magic-string';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
 import { AI_CATALOG_PATH, generateAiCatalog, MANIFEST_PATH } from '@front-door/core';
-import { analyzeProject, type AnalysisResult } from './analyze';
-import { toPosix } from './files';
-import type { FrontdoorOptions } from './options';
-import type { ImportAlias } from './aliases';
+import {
+  analyzeProject,
+  applyInjections,
+  toPosix,
+  type AnalysisResult,
+  type FrontdoorOptions,
+  type ImportAlias,
+} from '@front-door/compiler';
+
+export const COVERAGE_REPORT_FILENAME = 'frontdoor-coverage.json';
+export const COVERAGE_PATH = '/.well-known/frontdoor/coverage.json';
 
 /** The app's own `resolve.alias` entries (Vite adds internal `/@vite/…` ones). */
 function userAliases(c: ResolvedConfig): ImportAlias[] {
@@ -55,6 +63,7 @@ export function frontdoor(options: FrontdoorOptions = {}): Plugin {
 
   const catalogJson = () => JSON.stringify(generateAiCatalog(result!.manifest, { origin: options.origin }), null, 2);
   const manifestJson = () => JSON.stringify(result!.manifest, null, 2);
+  const coverageJson = () => JSON.stringify(result!.coverage, null, 2);
 
   return {
     name: 'frontdoor',
@@ -67,11 +76,19 @@ export function frontdoor(options: FrontdoorOptions = {}): Plugin {
 
     async buildStart() {
       const r = (await analyze())!;
+      if (typeof options.coverageReport === 'string') {
+        const outPath = resolve(root, options.coverageReport);
+        await mkdir(dirname(outPath), { recursive: true });
+        await writeFile(outPath, coverageJson(), 'utf8');
+      }
       for (const d of r.diagnostics) {
         const msg = `[frontdoor] ${d.message}${d.source ? ` (${d.source.file}:${d.source.line})` : ''}`;
         if (d.level === 'error' && options.strict) this.error(msg);
         else if (d.level === 'info' && typeof this.info === 'function') this.info(msg);
         else this.warn(msg);
+      }
+      if (options.failOnUncovered && r.coverage.uncovered.length > 0) {
+        this.error(`[frontdoor] Coverage check failed: ${r.coverage.uncovered.length} uncovered interactive element(s).`);
       }
     },
 
@@ -105,17 +122,16 @@ export function frontdoor(options: FrontdoorOptions = {}): Plugin {
         const fresh = result.project.modules.get(id);
         if (!fresh || fresh.code !== code) return null;
       }
-      const injections = result.injections.filter((i) => i.file === id).sort((a, b) => a.pos - b.pos);
-      if (injections.length === 0) return null;
-      const s = new MagicString(code);
-      for (const inj of injections) s.appendLeft(inj.pos, ` ${inj.attr}`);
-      return { code: s.toString(), map: s.generateMap({ hires: true, source: id, includeContent: true }) };
+      return applyInjections(code, id, result.injections);
     },
 
     generateBundle() {
       if (!result || config?.build.ssr) return;
       this.emitFile({ type: 'asset', fileName: AI_CATALOG_PATH.slice(1), source: catalogJson() });
       this.emitFile({ type: 'asset', fileName: MANIFEST_PATH.slice(1), source: manifestJson() });
+      if (options.coverageReport !== false) {
+        this.emitFile({ type: 'asset', fileName: COVERAGE_REPORT_FILENAME, source: coverageJson() });
+      }
     },
 
     configureServer(srv) {
@@ -133,13 +149,13 @@ export function frontdoor(options: FrontdoorOptions = {}): Plugin {
       srv.watcher.on('unlink', onFs);
       srv.middlewares.use(async (req, res, next) => {
         const path = req.url?.split('?')[0];
-        if (path !== AI_CATALOG_PATH && path !== MANIFEST_PATH) return next();
+        if (path !== AI_CATALOG_PATH && path !== MANIFEST_PATH && path !== COVERAGE_PATH && path !== `/${COVERAGE_REPORT_FILENAME}`) return next();
         await analyzing;
         if (!result) return next();
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.setHeader('Access-Control-Allow-Origin', '*');
         res.setHeader('Cache-Control', 'no-cache');
-        res.end(path === AI_CATALOG_PATH ? catalogJson() : manifestJson());
+        res.end(path === AI_CATALOG_PATH ? catalogJson() : path === MANIFEST_PATH ? manifestJson() : coverageJson());
       });
     },
   };

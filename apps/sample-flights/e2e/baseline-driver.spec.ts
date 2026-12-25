@@ -63,7 +63,7 @@ test('html mode returns cleaned page HTML', async ({ page }) => {
   await page.goto('/');
   const host = createScrapingHost(page, 'html');
   const r = await host.call('read_page', {});
-  expect(r.content).toMatch(/^URL: http:\/\/localhost:4173\/\n/);
+  expect(r.content).toMatch(/^URL: http:\/\/localhost:\d+\/\n/);
   expect(r.content).toContain("Search flights");
   expect(r.content).not.toMatch(/<script|<style/);
 });

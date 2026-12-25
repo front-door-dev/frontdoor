@@ -1,0 +1,12 @@
+<h1>Vans</h1>
+<ul>
+  @for (van of vans; track van.id) {
+    <li>
+      {{ van.name }}
+      <button type="button" (click)="book(van.id)">Reserve</button>
+    </li>
+  }
+</ul>
+@if (booked(); as id) {
+  <p role="status">Reserved {{ id }}</p>
+}

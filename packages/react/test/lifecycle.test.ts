@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LifecycleManager, matchRoute } from '../src/lifecycle';
+import { findRoute, LifecycleManager, matchRoute } from '../src/lifecycle';
 import { shopManifest } from './fixtures/manifest';
 import { fakeModelContext } from './fake-model-context';
 
@@ -17,6 +17,18 @@ describe('matchRoute', () => {
     expect(matchRoute('/', '/')).toEqual({});
     expect(matchRoute('/*', '/anything/here')).toEqual({ '*': 'anything/here' });
     expect(matchRoute('/items', '/ITEMS')).toEqual({});
+  });
+});
+
+describe('findRoute', () => {
+  it('prefers the most specific route, whatever the order in the manifest', () => {
+    const routes = ['/*', '/issues/:id', '/issues/new', '/:team/members', '/'].map((path) => ({ path }));
+    expect(findRoute(routes, '/issues/new')).toMatchObject({ route: { path: '/issues/new' }, params: {} });
+    expect(findRoute(routes, '/issues/7')).toMatchObject({ route: { path: '/issues/:id' }, params: { id: '7' } });
+    expect(findRoute(routes, '/core/members')?.route.path).toBe('/:team/members');
+    expect(findRoute(routes, '/')?.route.path).toBe('/');
+    expect(findRoute(routes, '/a/b/c')?.route.path).toBe('/*');
+    expect(findRoute([], '/')).toBeUndefined();
   });
 });
 

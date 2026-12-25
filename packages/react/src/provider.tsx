@@ -3,6 +3,7 @@ import { MANIFEST_PATH, toToolResult, validateManifest, type ActionExecutor, typ
 import { LifecycleManager } from './lifecycle';
 import { createExecutor } from './executor';
 import { StateTracker } from './state';
+import { readPage, type ReadOptions } from './read';
 import { installBridge } from './bridge';
 import type { ConfirmFn } from './guardrails';
 import { FrontdoorContext, type FrontdoorContextValue } from './context';
@@ -130,10 +131,25 @@ export function FrontdoorProvider({ children, manifest: given, manifestUrl = MAN
       annotations: { readOnlyHint: true },
       execute: async () => toToolResult(tracker.current()),
     };
+    const readTool: WebMcpTool = {
+      name: 'frontdoor_read',
+      description:
+        'Read the main content of the current page (descriptions, tables, policies, reviews, open dialogs) as compact text. Pass section to read only one heading.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          section: { type: 'string', description: 'Optional heading text to read only that section.' },
+          maxChars: { type: 'number', description: 'Max characters to return (default 4000).' },
+        },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true },
+      execute: async (input) => toToolResult(readPage(document, (input ?? {}) as ReadOptions)),
+    };
     const m = new LifecycleManager({
       manifest,
       modelContext,
-      builtins: [stateTool],
+      builtins: [stateTool, readTool],
       execute: async (action, input, client) => {
         const result = await executeRef.current(action, input, client);
         const diff = tracker.diff();

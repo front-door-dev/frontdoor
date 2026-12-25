@@ -17,7 +17,7 @@ describe('robustness', () => {
         </FrontdoorProvider>
       </StrictMode>,
     );
-    await waitFor(() => expect(mc.names()).toEqual(['frontdoor_state', 'sign_out']));
+    await waitFor(() => expect(mc.names()).toEqual(['frontdoor_read', 'frontdoor_state', 'sign_out']));
     expect(onError).not.toHaveBeenCalled();
     unmount();
     expect(mc.names()).toEqual([]);

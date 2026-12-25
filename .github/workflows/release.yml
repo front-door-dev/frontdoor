@@ -25,16 +25,21 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or later.
       # npm 12 rejects the flags pnpm passes through to it (--git-checks).
       - run: npm install -g npm@^11.5.1
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build && pnpm test
+      - run: pnpm build && pnpm check:packages
+      - run: pnpm --filter sample-flights exec playwright install --with-deps chromium
+      - run: pnpm test
       - name: Publish versions not yet on npm
-        run: pnpm changeset publish
+        run: |
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> "$HOME/.npmrc"
+          fi
+          pnpm changeset publish
         env:
-          # Optional: without it, npm uses trusted publishing (OIDC).
+          # Optional: when unset, .npmrc stays clean so npm uses OIDC trusted publishing.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
       - run: git push origin --tags

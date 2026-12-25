@@ -1,0 +1,97 @@
+{
+  "name": "@front-door/next",
+  "version": "0.2.0",
+  "description": "Next.js (App Router and Pages Router) build-time and runtime adapter for Frontdoor.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./loader": "./dist/loader.cjs",
+    "./manifest": {
+      "types": "./manifest.d.ts"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "client": [
+        "./dist/client.d.ts"
+      ],
+      "server": [
+        "./dist/server.d.ts"
+      ],
+      "manifest": [
+        "./manifest.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist",
+    "manifest.d.ts",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsup",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/front-door-dev/frontdoor.git",
+    "directory": "packages/next"
+  },
+  "homepage": "https://github.com/front-door-dev/frontdoor#readme",
+  "bugs": {
+    "url": "https://github.com/front-door-dev/frontdoor/issues"
+  },
+  "keywords": [
+    "nextjs",
+    "app-router",
+    "pages-router",
+    "server-actions",
+    "webmcp",
+    "ai-agents",
+    "mcp",
+    "ai-catalog"
+  ],
+  "dependencies": {
+    "@front-door/compiler": "workspace:^",
+    "@front-door/core": "workspace:^",
+    "@front-door/react": "workspace:^"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^26.1.0",
+    "next": "^15.3.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "next": ">=15.0.0",
+    "react": ">=18"
+  }
+}

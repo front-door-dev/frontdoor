@@ -7,6 +7,7 @@ Agents act with the user's session, so Frontdoor treats the human as the authori
 | `data-frontdoor-confirm="Pay for this booking?"` | Before the tool runs, the human must approve. WebMCP's `requestUserInteraction` is used when available, otherwise the built-in dialog (or your `confirm` prop). If the human denies, the agent gets `ok: false` and nothing is clicked. |
 | `data-frontdoor-confirm={false}` | Opts an action out of the automatic guard below. |
 | `data-frontdoor-ignore` | The element and its subtree produce no tools and no state. Use it for admin controls, destructive actions and personal data. |
+| `data-frontdoor-tool="name"` | Forces a tool for this element's handler, named `name`, whatever the heuristics say. The opposite of `data-frontdoor-ignore`. |
 
 ## Guarded by default
 

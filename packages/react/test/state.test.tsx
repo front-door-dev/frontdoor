@@ -82,6 +82,92 @@ describe('StateTracker', () => {
     const t = new StateTracker({ manifest: () => shopManifest });
     expect(JSON.stringify(t.current()).length).toBeLessThan(document.documentElement.outerHTML.length);
   });
+
+  it('captures surrounding card/row content (title, price, rating, swatch titles) and deduplicates shared rows', () => {
+    const manifest = {
+      ...shopManifest,
+      routes: [{ id: 'route:/shop', path: '/shop', params: [] }],
+      actions: [
+        {
+          id: 'action:go_to_product',
+          name: 'go_to_product',
+          description: 'Open product',
+          kind: 'navigate' as const,
+          bindingId: 'fd-prod-link',
+          inputSchema: { type: 'object' as const, properties: { key: { type: 'string' as const } } },
+          guardrails: { confirm: false },
+          target: '/p/:slug',
+        },
+        {
+          id: 'action:cancel_trip',
+          name: 'cancel_trip',
+          description: 'Cancel item',
+          kind: 'click' as const,
+          bindingId: 'fd-prod-cancel',
+          inputSchema: { type: 'object' as const, properties: { key: { type: 'string' as const } } },
+          guardrails: { confirm: true },
+        },
+      ],
+    };
+    history.replaceState(null, '', '/shop');
+    document.body.innerHTML = `
+      <div class="grid">
+        <article>
+          <a href="/p/glide" data-fd-id="fd-prod-link" data-fd-key="glide"><img alt="" /></a>
+          <div>
+            <span>Tidewear</span>
+            <a href="/p/glide" data-fd-id="fd-prod-link" data-fd-key="glide">Glide Court Sneaker</a>
+            <span>4.5 (24)</span>
+            <p>$42</p>
+            <div><span title="Black"></span><span title="White"></span></div>
+            <button data-fd-id="fd-prod-cancel" data-fd-key="glide">Cancel</button>
+          </div>
+        </article>
+      </div>
+    `;
+    const snap = new StateTracker({ manifest: () => manifest }).snapshot();
+    const prodItems = (snap.data.items as Record<string, { key: string; text?: string }[]>).go_to_product!;
+    expect(prodItems).toHaveLength(1);
+    expect(prodItems[0]!.key).toBe('glide');
+    expect(prodItems[0]!.text).toContain('Glide Court Sneaker');
+    expect(prodItems[0]!.text).toContain('$42');
+    expect(prodItems[0]!.text).toContain('4.5');
+    expect(prodItems[0]!.text).toContain('Black');
+    // Second tool on the exact same row omits duplicate row text while keeping the key
+    const cancelItems = (snap.data.items as Record<string, { key: string; text?: string }[]>).cancel_trip!;
+    expect(cancelItems).toEqual([{ key: 'glide' }]);
+  });
+
+  it('reads wrapping label text for checkbox items and ignores bare numeric aria-live stepper counters', () => {
+    const manifest = {
+      ...shopManifest,
+      actions: [
+        {
+          id: 'action:toggle_material',
+          name: 'toggle_material',
+          description: 'Filter material',
+          kind: 'input' as const,
+          bindingId: 'fd-mat',
+          inputSchema: { type: 'object' as const, properties: { key: { type: 'string' as const }, checked: { type: 'boolean' as const } } },
+          guardrails: { confirm: false },
+        },
+      ],
+    };
+    document.body.innerHTML = `
+      <label><input type="checkbox" data-fd-id="fd-mat" data-fd-key="Leather" checked /><span>Leather</span></label>
+      <label><input type="checkbox" data-fd-id="fd-mat" data-fd-key="Canvas" /><span>Canvas</span></label>
+      <div><button>-</button><span aria-live="polite">1</span><button>+</button></div>
+      <div role="status">Showing 12 results</div>
+    `;
+    const snap = new StateTracker({ manifest: () => manifest }).snapshot();
+    expect(snap.data.items).toEqual({
+      toggle_material: [
+        { key: 'Leather', text: 'Leather', pressed: true },
+        { key: 'Canvas', text: 'Canvas' },
+      ],
+    });
+    expect(snap.data.messages).toEqual(['Showing 12 results']);
+  });
 });
 
 describe('provider integration', () => {
@@ -98,7 +184,7 @@ describe('provider integration', () => {
         <App />
       </FrontdoorProvider>,
     );
-    await waitFor(() => expect(mc.names()).toEqual(['frontdoor_state', 'sign_out']));
+    await waitFor(() => expect(mc.names()).toEqual(['frontdoor_read', 'frontdoor_state', 'sign_out']));
     const state = JSON.parse(((await mc.call('frontdoor_state')) as { content: { text: string }[] }).content[0]!.text);
     expect(state).toMatchObject({ route: { path: '/' }, tools: ['sign_out'] });
     expect(mc.tools.get('frontdoor_state')!.tool.annotations).toMatchObject({ readOnlyHint: true });

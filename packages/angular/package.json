@@ -1,0 +1,91 @@
+{
+  "name": "@front-door/angular",
+  "version": "0.2.0",
+  "description": "Angular adapter: a drop-in CLI builder that compiles routes, templates and reactive forms into WebMCP tools, and provideFrontdoor() to register them.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "builders": "./builders.json",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./compiler": {
+      "types": "./dist/compiler/index.d.ts",
+      "import": "./dist/compiler/index.js"
+    },
+    "./client": {
+      "types": "./client.d.ts"
+    },
+    "./builders.json": "./builders.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "builders.json",
+    "client.d.ts",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup --config tsup.config.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/front-door-dev/frontdoor.git",
+    "directory": "packages/angular"
+  },
+  "homepage": "https://github.com/front-door-dev/frontdoor#readme",
+  "bugs": {
+    "url": "https://github.com/front-door-dev/frontdoor/issues"
+  },
+  "keywords": [
+    "webmcp",
+    "ai-agents",
+    "mcp",
+    "agent-ready",
+    "ai-catalog",
+    "angular"
+  ],
+  "dependencies": {
+    "@angular-devkit/architect": ">=0.2100.0 <0.2200.0",
+    "@front-door/adapter-kit": "workspace:^",
+    "@front-door/compiler": "workspace:^",
+    "@front-door/core": "workspace:^",
+    "magic-string": "^1.5.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.2.34",
+    "@angular/cdk": "^21.2.14",
+    "@angular/cli": "^21.2.34",
+    "@angular/common": "^21.2.28",
+    "@angular/compiler": "^21.2.28",
+    "@angular/compiler-cli": "^21.2.28",
+    "@angular/core": "^21.2.28",
+    "@angular/forms": "^21.2.28",
+    "@angular/material": "^21.2.14",
+    "@angular/platform-browser": "^21.2.28",
+    "@angular/router": "^21.2.28",
+    "@babel/types": "^7.29.20",
+    "jsdom": "^26.1.0",
+    "esbuild": "^0.28.1",
+    "rxjs": "^7.8.2",
+    "tslib": "^2.8.1",
+    "zod": "^4.6.7",
+    "zone.js": "^0.16.0"
+  },
+  "peerDependencies": {
+    "@angular/build": "^21.0.0",
+    "@angular/compiler": "^21.0.0",
+    "@angular/core": "^21.0.0",
+    "@angular/router": "^21.0.0"
+  }
+}

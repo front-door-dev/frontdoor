@@ -1,0 +1,60 @@
+{
+  "name": "@front-door/compiler",
+  "version": "0.2.0",
+  "description": "Framework-neutral React and JSX compiler core that extracts routes, forms, and actions into Frontdoor IR.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean --sourcemap --tsconfig tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/front-door-dev/frontdoor.git",
+    "directory": "packages/compiler"
+  },
+  "homepage": "https://github.com/front-door-dev/frontdoor#readme",
+  "bugs": {
+    "url": "https://github.com/front-door-dev/frontdoor/issues"
+  },
+  "keywords": [
+    "webmcp",
+    "ai-agents",
+    "mcp",
+    "agent-ready",
+    "ai-catalog",
+    "compiler"
+  ],
+  "dependencies": {
+    "@babel/generator": "^7.29.21",
+    "@babel/parser": "^7.29.21",
+    "@babel/traverse": "^7.29.20",
+    "@babel/types": "^7.29.20",
+    "@front-door/core": "workspace:^",
+    "esbuild": "^0.25.12",
+    "magic-string": "^1.5.1"
+  },
+  "devDependencies": {
+    "@types/babel__generator": "^7.27.1",
+    "@types/babel__traverse": "^7.28.0",
+    "@types/react": "^19.3.4"
+  }
+}

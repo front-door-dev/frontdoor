@@ -1,9 +1,44 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalPassThroughEnv": [
+    "PORT",
+    "WAYFARE_PORT",
+    "SHOP_PORT",
+    "ADMIN_PORT",
+    "WAYFARE_NEXT_PORT",
+    "SHOP_NEXT_PORT",
+    "ADMIN_NEXT_PORT",
+    "WAYFARE_ANGULAR_PORT",
+    "SHOP_ANGULAR_PORT",
+    "ADMIN_ANGULAR_PORT",
+    "WAYFARE_VUE_PORT",
+    "SHOP_VUE_PORT",
+    "ADMIN_VUE_PORT",
+    "WAYFARE_NUXT_PORT",
+    "SHOP_NUXT_PORT",
+    "ADMIN_NUXT_PORT",
+    "WAYFARE_SVELTE_PORT",
+    "SHOP_SVELTE_PORT",
+    "ADMIN_SVELTE_PORT",
+    "CONFORMANCE_CPU_SLOWDOWN",
+    "RELAY_PORT",
+    "DEPOT_PORT",
+    "ATLAS_PORT",
+    "CI",
+    "BENCH_MODE",
+    "BENCH_RUNS",
+    "ANTHROPIC_API_KEY",
+    "FRONTDOOR_APPROVE"
+  ],
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", ".output/**", "build/**", ".svelte-kit/**"]
+    },
     "test": { "dependsOn": ["^build"], "outputs": [] },
+    "@front-door/sveltekit#test": { "dependsOn": ["build", "^build"], "outputs": [] },
     "typecheck": { "dependsOn": ["^build"], "outputs": [] },
-    "e2e": { "dependsOn": ["^build"], "outputs": ["playwright-report/**"], "cache": false }
+    "e2e": { "dependsOn": ["^build"], "outputs": ["playwright-report/**"], "cache": false },
+    "conformance": { "dependsOn": ["^build"], "outputs": ["conformance-results.json", "playwright-report/**"], "cache": false }
   }
 }

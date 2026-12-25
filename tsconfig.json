@@ -2,8 +2,14 @@
   "files": [],
   "references": [
     { "path": "packages/core" },
+    { "path": "packages/compiler" },
     { "path": "packages/vite" },
     { "path": "packages/react" },
+    { "path": "packages/adapter-kit" },
+    { "path": "packages/angular" },
+    { "path": "packages/vue" },
+    { "path": "packages/nuxt" },
+    { "path": "packages/sveltekit" },
     { "path": "bench" }
   ]
 }

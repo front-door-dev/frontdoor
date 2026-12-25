@@ -1,0 +1,14 @@
+{
+  "builders": {
+    "application": {
+      "implementation": "./dist/builders/application.js",
+      "schema": "./dist/builders/application.schema.json",
+      "description": "Build an Angular application with Frontdoor (wraps @angular/build:application)."
+    },
+    "dev-server": {
+      "implementation": "./dist/builders/dev-server.js",
+      "schema": "./dist/builders/dev-server.schema.json",
+      "description": "Serve an Angular application with Frontdoor (wraps @angular/build:dev-server)."
+    }
+  }
+}

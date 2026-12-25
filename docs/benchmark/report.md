@@ -6,9 +6,9 @@ reproducible · mode: **scripted** · model: `scripted`
 
 | Agent | Runs | Success | Median turns | Median input tokens | Median total tokens | vs Frontdoor |
 | --- | --- | --- | --- | --- | --- | --- |
-| frontdoor | 3 | 100% | 9 | 24,186 | 24,459 | 1.0× |
-| baseline-aria | 3 | 100% | 24 | 330,987 | 331,655 | 13.6× |
-| baseline-html | 3 | 100% | 24 | 689,368 | 690,027 | 28.2× |
+| frontdoor | 3 | 100% | 9 | 25,101 | 25,374 | 1.0× |
+| baseline-aria | 3 | 100% | 24 | 330,987 | 331,655 | 13.1× |
+| baseline-html | 3 | 100% | 24 | 691,097 | 691,756 | 27.3× |
 
 ![Median tokens per task](report.svg)
 

@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a compiler miss, runtime bug, or broken guardrail
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Frontdoor! If this is a security issue (e.g. bypassing `data-frontdoor-confirm` or `data-frontdoor-ignore`), please use [Private Vulnerability Reporting](https://github.com/front-door-dev/frontdoor/security/advisories/new) instead.
+  - type: input
+    id: stack
+    attributes:
+      label: Stack & versions
+      description: Framework, router, form library, bundler, and `@front-door/*` version
+      placeholder: "React 19, Vite 7, React Router 7, plain useState form, @front-door/vite 0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal JSX / reproduction
+      description: Small component or repository snippet showing the pattern Frontdoor missed or mishandled
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual tool behavior
+      description: What tool / schema / state diff you expected vs what `window.__frontdoor.listTools()` produced
+    validations:
+      required: true

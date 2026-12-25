@@ -7,7 +7,8 @@ reports seriously. These count as security issues:
 - Tools exposed that should not be
 - Input that escapes the tool's schema
 
-Please **do not open a public issue**. Email **security@frontdoor.dev** (placeholder, to be set
-before the public launch) with steps to reproduce. We aim to reply within 3 business days.
+Please **do not open a public issue**. Report vulnerabilities privately through
+[GitHub Private Vulnerability Reporting](https://github.com/front-door-dev/frontdoor/security/advisories/new)
+with steps to reproduce. We aim to reply within 3 business days.
 
 Supported versions: the latest `0.x` release.

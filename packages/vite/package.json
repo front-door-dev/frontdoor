@@ -1,7 +1,7 @@
 {
   "name": "@front-door/vite",
-  "version": "0.1.0",
-  "description": "Vite build-time compiler that extracts React routes, forms and actions into Frontdoor IR.",
+  "version": "0.2.0",
+  "description": "Vite build-time adapter that compiles React routes, forms and actions into Frontdoor IR via @front-door/compiler.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -28,8 +28,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "publishConfig": {
-    "access": "public",
-    "tag": "alpha"
+    "access": "public"
   },
   "repository": {
     "type": "git",
@@ -48,18 +47,12 @@
     "ai-catalog"
   ],
   "dependencies": {
-    "@babel/generator": "^7.29.21",
-    "@babel/parser": "^7.29.21",
-    "@babel/traverse": "^7.29.20",
-    "@babel/types": "^7.29.20",
-    "@front-door/core": "workspace:^",
-    "esbuild": "^0.25.12",
-    "magic-string": "^1.5.1"
+    "@front-door/compiler": "workspace:^",
+    "@front-door/core": "workspace:^"
   },
   "devDependencies": {
+    "@babel/types": "^7.29.20",
     "@hookform/resolvers": "^5.9.2",
-    "@types/babel__generator": "^7.27.1",
-    "@types/babel__traverse": "^7.28.0",
     "@types/react": "^19.3.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

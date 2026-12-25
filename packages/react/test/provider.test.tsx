@@ -49,7 +49,7 @@ describe('<FrontdoorProvider />', () => {
     );
     expect(await screen.findByText(/^error:0:Invalid Frontdoor manifest/)).toBeInTheDocument();
     expect(screen.getByText('app still renders')).toBeInTheDocument();
-    expect(onError).toHaveBeenCalled();
+    await vi.waitFor(() => expect(onError).toHaveBeenCalled());
   });
 
   it('applies live manifest updates from subscribe (HMR)', async () => {
@@ -95,7 +95,7 @@ describe('<FrontdoorProvider /> tool lifecycle', () => {
     }
     const { rerender, unmount } = render(<App paid={false} />);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('pay_now,sign_out'));
-    expect(mc.names()).toEqual(['frontdoor_state', 'pay_now', 'sign_out']);
+    expect(mc.names()).toEqual(['frontdoor_read', 'frontdoor_state', 'pay_now', 'sign_out']);
     rerender(<App paid />);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^sign_out$/));
     unmount();
@@ -118,7 +118,7 @@ describe('<FrontdoorProvider /> end to end', () => {
         <Shell />
       </FrontdoorProvider>,
     );
-    await waitFor(() => expect(mc.names()).toEqual(['frontdoor_state', 'sign_out']));
+    await waitFor(() => expect(mc.names()).toEqual(['frontdoor_read', 'frontdoor_state', 'sign_out']));
     const g = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
     g.IS_REACT_ACT_ENVIRONMENT = false;
     try {
@@ -129,6 +129,6 @@ describe('<FrontdoorProvider /> end to end', () => {
       g.IS_REACT_ACT_ENVIRONMENT = true;
     }
     expect(screen.getByText('signed out')).toBeInTheDocument();
-    await waitFor(() => expect(mc.names()).toEqual(['frontdoor_state']));
+    await waitFor(() => expect(mc.names()).toEqual(['frontdoor_read', 'frontdoor_state']));
   });
 });

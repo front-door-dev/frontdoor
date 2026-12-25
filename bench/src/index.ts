@@ -9,3 +9,5 @@ export { summarize, renderMarkdown, renderSvg, type ArmSummary, type ReportMeta,
 export { TASKS, TRAVELER, type BookingTask } from './task';
 export { scriptedBaseline, scriptedFrontdoor } from './scripted';
 export { liveModel } from './live';
+export { installModelContext } from './h2h/model-context';
+export { createWebMcpHost, NEUTRAL_SYSTEM, type WebMcpHost, type WebMcpHostOptions } from './h2h/webmcp-host';

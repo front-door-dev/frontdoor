@@ -10,6 +10,7 @@ import {
   type StateNode,
 } from '@front-door/core';
 import type { StateTracker } from './state';
+import { readPage, type ReadOptions } from './read';
 
 /** `window.__frontdoor`: the JSON/Diff bridge for agents without WebMCP (headless browsers, extensions). */
 export interface FrontdoorWindowApi {
@@ -20,6 +21,7 @@ export interface FrontdoorWindowApi {
   listTools(): Promise<BridgeTool[]>;
   callTool(name: string, args?: Record<string, unknown>): Promise<{ content: string; isError?: true; diff: CompactOp[] }>;
   getState(): Promise<StateNode>;
+  read(options?: ReadOptions): Promise<string>;
 }
 
 export interface BridgeOptions {
@@ -37,6 +39,7 @@ export function installBridge({ window: win, manifest, tracker, execute }: Bridg
       return (manifest()?.actions ?? []).filter((a) => live.has(a.name));
     },
     getState: () => tracker.snapshot(),
+    readPage: (opts) => readPage(win.document, opts),
     callAction: (action, input) => Promise.resolve(execute(action, input, undefined)),
   });
 
@@ -59,6 +62,7 @@ export function installBridge({ window: win, manifest, tracker, execute }: Bridg
     listTools: async () => ((await call('tools/list')) as { tools: BridgeTool[] }).tools,
     callTool: async (name, args = {}) => (await call('tools/call', { name, arguments: args })) as { content: string; isError?: true; diff: CompactOp[] },
     getState: async () => ((await call('state/get')) as { state: StateNode }).state,
+    read: async (opts) => ((await call('page/read', opts)) as { content: string }).content,
   };
 
   const onMessage = (e: MessageEvent) => {

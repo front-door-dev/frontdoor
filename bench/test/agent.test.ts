@@ -116,12 +116,13 @@ const manifest = {
 } as unknown as FrontdoorManifest;
 
 describe('toolsFromManifest', () => {
-  it('declares every action plus frontdoor_state, stable and schema-faithful', () => {
+  it('declares every action plus frontdoor_state and frontdoor_read, stable and schema-faithful', () => {
     const tools = toolsFromManifest(manifest);
-    expect(tools.map((t) => t.name)).toEqual(['find', 'pay', 'frontdoor_state']);
+    expect(tools.map((t) => t.name)).toEqual(['find', 'pay', 'frontdoor_state', 'frontdoor_read']);
     expect(tools[0]).toMatchObject({ description: expect.stringContaining('Find things'), input_schema: manifest.actions[0]!.inputSchema });
     expect(tools[1]!.description).toMatch(/human must approve/i);
     expect(tools[2]!.input_schema).toEqual({ type: 'object', properties: {} });
+    expect(tools[3]!.input_schema).toMatchObject({ type: 'object', properties: { section: { type: 'string' } } });
     expect(toolsFromManifest(manifest)).toEqual(tools);
   });
 });

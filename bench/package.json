@@ -19,10 +19,11 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup src/index.ts src/cli/agent.ts --format esm --dts --clean --sourcemap --tsconfig tsconfig.build.json",
-    "test": "vitest run",
+    "build": "tsup src/index.ts src/cli/agent.ts src/cli/h2h.ts --format esm --external @playwright/test --dts --clean --sourcemap --tsconfig tsconfig.build.json",
+    "test": "vitest run --dir test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "agent": "pnpm build && node dist/cli/agent.js"
+    "agent": "pnpm build && node dist/cli/agent.js",
+    "h2h": "pnpm build && node dist/cli/h2h.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

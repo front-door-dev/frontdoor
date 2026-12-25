@@ -1,13 +1,19 @@
 # Landing page
 
-`site/` is a static landing page (one HTML file, no build step), with a waitlist and design-partner signup form.
+`site/` is a static landing page (one HTML file, no build step), served at https://frontdoor.mykka.ai.
 
 Preview: `npx serve site` (or open `index.html`).
 
-## Before deploying (owner)
+## Hosting
 
-1. **Pick a form backend** (a serverless function, or a form service you trust with the data). Put its URL in
-   `<form id="signup" data-endpoint="…">`. Until you do, the form posts nothing.
-2. **Add a privacy notice** link next to the form that says how signup data is used and kept.
-3. **Host:** any static host (GitHub Pages, Netlify, Vercel, Cloudflare Pages), pointed at the project domain.
-4. Replace `benchmark.svg` with the live-model chart when that exists, and update the note under it.
+GitHub Pages serves the `gh-pages` branch of the public repository. That branch holds `index.html`,
+`privacy.html`, `benchmark.svg`, `CNAME` and an empty `.nojekyll`. To publish a change, copy the first four from here to that
+branch and push it.
+
+`benchmark.svg` is a copy of `docs/benchmark/report.svg`. When the benchmark changes, copy it again and update
+the numbers on the page.
+
+## Opening signups
+
+The form is hidden, and the page says that signups open soon, until `<form id="signup" data-endpoint="…">` holds the
+address of a Formspree form. `privacy.html` describes what is collected and by whom: keep it true when a service changes.

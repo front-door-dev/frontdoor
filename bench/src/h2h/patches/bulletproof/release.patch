@@ -1,0 +1,160 @@
+diff --git a/src/config/paths.ts b/src/config/paths.ts
+index 965512b..d1729d4 100644
+--- a/src/config/paths.ts
++++ b/src/config/paths.ts
+@@ -31,8 +31,8 @@ export const paths = {
+       getHref: () => '/app/discussions',
+     },
+     discussion: {
+-      path: 'discussions/:discussionId',
+-      getHref: (id: string) => `/app/discussions/${id}`,
++      path: 'topics/:discussionId',
++      getHref: (id: string) => `/app/topics/${id}`,
+     },
+     users: {
+       path: 'users',
+diff --git a/src/features/discussions/api/create-discussion.ts b/src/features/discussions/api/create-discussion.ts
+index d052884..fdd50b8 100644
+--- a/src/features/discussions/api/create-discussion.ts
++++ b/src/features/discussions/api/create-discussion.ts
+@@ -9,6 +9,7 @@ import { getDiscussionsQueryOptions } from './get-discussions';
+ 
+ export const createDiscussionInputSchema = z.object({
+   title: z.string().min(1, 'Required'),
++  category: z.string().min(1, 'Required'),
+   body: z.string().min(1, 'Required'),
+ });
+ 
+diff --git a/src/features/discussions/components/create-discussion.tsx b/src/features/discussions/components/create-discussion.tsx
+index 17e5361..f154bdc 100644
+--- a/src/features/discussions/components/create-discussion.tsx
++++ b/src/features/discussions/components/create-discussion.tsx
+@@ -1,7 +1,13 @@
+ import { Plus } from 'lucide-react';
+ 
+ import { Button } from '@/components/ui/button';
+-import { Form, FormDrawer, Input, Textarea } from '@/components/ui/form';
++import {
++  Form,
++  FormDrawer,
++  Input,
++  Select,
++  Textarea,
++} from '@/components/ui/form';
+ import { useNotifications } from '@/components/ui/notifications';
+ import { Authorization, ROLES } from '@/lib/authorization';
+ 
+@@ -29,7 +35,7 @@ export const CreateDiscussion = () => {
+         isDone={createDiscussionMutation.isSuccess}
+         triggerButton={
+           <Button size="sm" icon={<Plus className="size-4" />}>
+-            Create Discussion
++            Start Discussion
+           </Button>
+         }
+         title="Create Discussion"
+@@ -59,6 +65,18 @@ export const CreateDiscussion = () => {
+                 registration={register('title')}
+               />
+ 
++              <Select
++                label="Category"
++                error={formState.errors['category']}
++                options={[
++                  { label: 'Choose a category', value: '' },
++                  { label: 'General', value: 'general' },
++                  { label: 'Question', value: 'question' },
++                  { label: 'Announcement', value: 'announcement' },
++                ]}
++                registration={register('category')}
++              />
++
+               <Textarea
+                 label="Body"
+                 error={formState.errors['body']}
+diff --git a/src/features/discussions/components/discussions-list.tsx b/src/features/discussions/components/discussions-list.tsx
+index 9aa5fba..d02ccda 100644
+--- a/src/features/discussions/components/discussions-list.tsx
++++ b/src/features/discussions/components/discussions-list.tsx
+@@ -1,6 +1,13 @@
+ import { useQueryClient } from '@tanstack/react-query';
+ import { useSearchParams } from 'react-router';
+ 
++import { Button } from '@/components/ui/button';
++import {
++  DropdownMenu,
++  DropdownMenuContent,
++  DropdownMenuItem,
++  DropdownMenuTrigger,
++} from '@/components/ui/dropdown';
+ import { Link } from '@/components/ui/link';
+ import { Spinner } from '@/components/ui/spinner';
+ import { Table } from '@/components/ui/table';
+@@ -76,7 +83,20 @@ export const DiscussionsList = ({
+           title: '',
+           field: 'id',
+           Cell({ entry: { id } }) {
+-            return <DeleteDiscussion id={id} />;
++            return (
++              <DropdownMenu>
++                <DropdownMenuTrigger asChild>
++                  <Button variant="outline" size="sm">
++                    More
++                  </Button>
++                </DropdownMenuTrigger>
++                <DropdownMenuContent align="end">
++                  <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
++                    <DeleteDiscussion id={id} />
++                  </DropdownMenuItem>
++                </DropdownMenuContent>
++              </DropdownMenu>
++            );
+           },
+         },
+       ]}
+diff --git a/src/features/discussions/components/update-discussion.tsx b/src/features/discussions/components/update-discussion.tsx
+index 3c81ce9..69495c1 100644
+--- a/src/features/discussions/components/update-discussion.tsx
++++ b/src/features/discussions/components/update-discussion.tsx
+@@ -1,7 +1,7 @@
+ import { Pen } from 'lucide-react';
+ 
+ import { Button } from '@/components/ui/button';
+-import { Form, FormDrawer, Input, Textarea } from '@/components/ui/form';
++import { Form, FormDrawer, Textarea } from '@/components/ui/form';
+ import { useNotifications } from '@/components/ui/notifications';
+ import { Authorization, ROLES } from '@/lib/authorization';
+ 
+@@ -70,7 +70,7 @@ export const UpdateDiscussion = ({ discussionId }: UpdateDiscussionProps) => {
+         >
+           {({ register, formState }) => (
+             <>
+-              <Input
++              <Textarea
+                 label="Title"
+                 error={formState.errors['title']}
+                 registration={register('title')}
+diff --git a/src/testing/mocks/db.ts b/src/testing/mocks/db.ts
+index 59c0f1a..6d66780 100644
+--- a/src/testing/mocks/db.ts
++++ b/src/testing/mocks/db.ts
+@@ -22,6 +22,7 @@ const models = {
+   discussion: {
+     id: primaryKey(nanoid),
+     title: String,
++    category: String,
+     body: String,
+     authorId: String,
+     teamId: String,
+diff --git a/src/types/api.ts b/src/types/api.ts
+index dbdf434..ac75f19 100644
+--- a/src/types/api.ts
++++ b/src/types/api.ts
+@@ -38,6 +38,7 @@ export type Team = Entity<{
+ 
+ export type Discussion = Entity<{
+   title: string;
++  category?: string;
+   body: string;
+   teamId: string;
+   author: User;

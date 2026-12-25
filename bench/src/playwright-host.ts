@@ -19,6 +19,7 @@ export interface PlaywrightHostOptions {
 type Bridge = {
   callTool(n: string, a: unknown): Promise<{ content: string; isError?: true; diff: unknown[] }>;
   getState(): Promise<{ tools: string[] }>;
+  read(opts?: unknown): Promise<string>;
 };
 
 /** Executes tools through the page's headless bridge (`window.__frontdoor`). */
@@ -31,6 +32,10 @@ export function createPlaywrightHost({ page, manifest, approve = () => false }: 
     tools: () => tools,
     async call(name, input) {
       if (name === 'frontdoor_state') return { content: JSON.stringify(await state()) };
+      if (name === 'frontdoor_read') {
+        const text = await page.evaluate((opts) => (window as unknown as { __frontdoor: Bridge }).__frontdoor.read(opts ?? {}), input);
+        return { content: text };
+      }
       const live = (await state()).tools;
       if (!live.includes(name)) {
         return { content: `Tool "${name}" is not available on this page. Available now: ${live.join(', ')}.`, isError: true };

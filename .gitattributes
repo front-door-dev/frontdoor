@@ -1,1 +1,2 @@
 * text=auto eol=lf
+bench/src/h2h/patches/** -text

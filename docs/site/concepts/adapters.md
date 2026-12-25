@@ -16,10 +16,7 @@ interface FrameworkAdapter {
 }
 ```
 
-- **Today:** React + Vite (`@front-door/vite`), with React Router, React Hook Form + Zod, and JSX handlers.
-- **Candidates**, in order of demand to validate with design partners:
-  1. Next.js App Router
-  2. Vue + Vite
-  3. SvelteKit
+- **Today:** React with Vite (`@front-door/vite`), Next.js (`@front-door/next`), or Webpack, Rspack, Rsbuild and esbuild (`@front-door/unplugin`). The [support matrix](../../support.md) lists the routers, form libraries and UI kits.
+- **Also today**, on `@front-door/adapter-kit`: Angular (`@front-door/angular`), Vue 3 (`@front-door/vue`), Nuxt (`@front-door/nuxt`) and SvelteKit (`@front-door/sveltekit`).
 
-  A runtime adapter (the equivalent of `@front-door/react`) is needed per UI framework.
+A runtime adapter (the equivalent of `@front-door/react`) is needed per UI framework.

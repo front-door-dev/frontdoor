@@ -53,6 +53,7 @@ export default {
 
 - `data-frontdoor-confirm="Charge the card?"`: the agent must get human confirmation first.
 - `data-frontdoor-ignore`: the element and its subtree are never exposed.
+- `data-frontdoor-tool="name"`: always expose this element's handler as a tool with that name, overriding the heuristics. Use it for a clickable the compiler can't name or doesn't pick up.
 
 ### Dev server
 

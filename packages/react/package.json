@@ -1,6 +1,6 @@
 {
   "name": "@front-door/react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "React runtime SDK: <FrontdoorProvider /> registers WebMCP tools as components mount.",
   "license": "MIT",
   "type": "module",
@@ -24,8 +24,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "publishConfig": {
-    "access": "public",
-    "tag": "alpha"
+    "access": "public"
   },
   "repository": {
     "type": "git",

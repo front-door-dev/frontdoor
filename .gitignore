@@ -1,5 +1,8 @@
 node_modules
 dist
+.next
+next-env.d.ts
+**/public/.well-known
 .turbo
 coverage
 playwright-report
@@ -10,4 +13,15 @@ test-results
 !.env.example
 bench/results/*.jsonl
 packages/vite/test/fixtures/.tmp-*
+packages/angular/test/fixtures/.tmp-*
+packages/nuxt/.fixture-*
+.nuxt/
+.output/
+.svelte-kit/
+.react-router/
+apps/conformance/*/build/
+.angular
 demo-out/
+conformance-results.json
+*.tsbuildinfo
+bench/.h2h/

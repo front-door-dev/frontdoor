@@ -78,6 +78,27 @@ describe('confirm guardrail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Deny' }));
     await expect(p).resolves.toBe(false);
   });
+
+  it('constrains dialog width, text wrapping, and button wrapping for narrow mobile screens', async () => {
+    const longAction = {
+      ...action('pay_now'),
+      name: 'confirm_and_pay_booking_checkout_action',
+      description: 'Click "Confirm and pay" on /checkout/:flightId/very/long/unbreakable/route/path',
+    };
+    const p = domConfirm(document)({
+      action: longAction,
+      input: { reference: 'VERYLONGUNBREAKABLETOKENVALUE1234567890ABCDEF' },
+      message: 'Pay for this booking?',
+    });
+    const dialog = await screen.findByRole('alertdialog');
+    expect(['0', '0px']).toContain(dialog.style.minWidth);
+    expect(dialog.style.boxSizing).toBe('border-box');
+    expect(dialog.style.overflowWrap).toBe('anywhere');
+    const allow = screen.getByRole('button', { name: 'Allow' });
+    expect(allow.parentElement!.style.flexWrap).toBe('wrap');
+    fireEvent.click(allow);
+    await expect(p).resolves.toBe(true);
+  });
 });
 
 describe('ignore guardrail', () => {

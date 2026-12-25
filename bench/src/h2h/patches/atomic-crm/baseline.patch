@@ -1,0 +1,13 @@
+diff --git a/vite.demo.config.ts b/vite.demo.config.ts
+index 8ae698d..8aa3fcb 100644
+--- a/vite.demo.config.ts
++++ b/vite.demo.config.ts
+@@ -19,7 +19,7 @@ export default defineConfig({
+     tailwindcss(),
+     runtimeConfig(),
+     visualizer({
+-      open: process.env.NODE_ENV !== "CI",
++      open: false,
+       filename: "./dist/stats.html",
+     }),
+     createHtmlPlugin({

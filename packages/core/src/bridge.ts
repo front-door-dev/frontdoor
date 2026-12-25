@@ -12,7 +12,8 @@ export const BRIDGE_VERSION = 1 as const;
 export type BridgeRequest =
   | { v: 1; id: number | string; method: 'tools/list' }
   | { v: 1; id: number | string; method: 'tools/call'; params: { name: string; arguments: Record<string, unknown> } }
-  | { v: 1; id: number | string; method: 'state/get' };
+  | { v: 1; id: number | string; method: 'state/get' }
+  | { v: 1; id: number | string; method: 'page/read'; params?: { section?: string; maxChars?: number } };
 
 export interface BridgeTool {
   name: string;
@@ -27,7 +28,8 @@ export type CompactOp = ['+' | '~', string, JsonValue] | ['-', string];
 export type BridgeResult =
   | { tools: BridgeTool[] }
   | { content: string; isError?: true; diff: CompactOp[] }
-  | { state: StateNode };
+  | { state: StateNode }
+  | { content: string };
 
 export interface BridgeError {
   code: number;
@@ -48,6 +50,7 @@ export interface BridgeHostOptions {
   /** Whether an action is available right now (route/component mounted). Defaults to true. */
   isAvailable?(action: ActionIR): boolean;
   getState(): StateNode | Promise<StateNode>;
+  readPage?(options?: { section?: string; maxChars?: number }): string | Promise<string>;
   callAction(action: ActionIR, input: Record<string, unknown>): Promise<unknown>;
 }
 
@@ -79,7 +82,17 @@ export function createBridgeHost(options: BridgeHostOptions) {
         };
       case 'state/get':
         return { v: BRIDGE_VERSION, id, result: { state: await options.getState() } };
+      case 'page/read':
+        if (!options.readPage) return fail(BRIDGE_ERRORS.unknownMethod, 'page/read is not supported by this host');
+        return { v: BRIDGE_VERSION, id, result: { content: await options.readPage(request.params) } };
       case 'tools/call': {
+        if (request.params?.name === 'frontdoor_read' && options.readPage) {
+          const content = await options.readPage(request.params.arguments as { section?: string; maxChars?: number } | undefined);
+          return { v: BRIDGE_VERSION, id, result: { content, diff: [] } };
+        }
+        if (request.params?.name === 'frontdoor_state') {
+          return { v: BRIDGE_VERSION, id, result: { content: JSON.stringify(await options.getState()), diff: [] } };
+        }
         const action = available().find((a) => a.name === request.params?.name);
         if (!action) return fail(BRIDGE_ERRORS.invalidParams, `unknown tool "${request.params?.name}"`);
         const before = await options.getState();

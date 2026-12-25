@@ -1,5 +1,5 @@
-import { diffState, encodeDiff, type CompactOp, type FrontdoorManifest, type JsonValue, type StateNode } from '@front-door/core';
-import { matchRoute } from './lifecycle';
+import { diffState, encodeDiff, type ActionIR, type CompactOp, type FrontdoorManifest, type JsonValue, type StateNode } from '@front-door/core';
+import { findRoute } from './lifecycle';
 
 export interface StateTrackerOptions {
   manifest: () => FrontdoorManifest | undefined;
@@ -16,17 +16,111 @@ const squeeze = (s: string | null | undefined, max: number) => {
 };
 
 /** Visible-ish text with spaces between elements (textContent glues `<b>$80</b><button>` together). */
-export function textOf(el: Element | null | undefined, exclude?: Element): string {
+export function textOf(el: Element | null | undefined, exclude?: Element | ReadonlySet<Element>): string {
   if (!el) return '';
+  const excluded = exclude instanceof Set ? exclude : exclude ? new Set([exclude]) : undefined;
+  const isExcluded = (node: Node): boolean => {
+    if (!excluded) return false;
+    for (const ex of excluded) {
+      if (ex !== el && (ex === node || ex.contains(node))) return true;
+    }
+    return false;
+  };
   const parts: string[] = [];
-  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) =>
-      n.parentElement?.closest('script, style, template, [hidden], [aria-hidden="true"]') || (exclude && exclude !== el && exclude.contains(n))
-        ? NodeFilter.FILTER_REJECT
-        : NodeFilter.FILTER_ACCEPT,
+  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => {
+      if (n.nodeType === Node.ELEMENT_NODE) {
+        const elem = n as Element;
+        if (elem.matches('script, style, template, [hidden], [aria-hidden="true"], [data-frontdoor-ignore]') || isExcluded(elem)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        // Empty visual swatches/badges (e.g. `<span title="Black" />`) carry their label in `title`.
+        if (elem.children.length === 0 && !(elem.textContent ?? '').trim()) {
+          const title = elem.getAttribute('title');
+          if (title?.trim()) parts.push(title);
+        }
+        return NodeFilter.FILTER_SKIP;
+      }
+      const p = n.parentElement;
+      if (!p || p.closest('script, style, template, [hidden], [aria-hidden="true"], [data-frontdoor-ignore]') || isExcluded(n)) {
+        return NodeFilter.FILTER_REJECT;
+      }
+      return NodeFilter.FILTER_ACCEPT;
+    },
   });
   for (let n = walker.nextNode(); n; n = walker.nextNode()) parts.push(n.nodeValue ?? '');
   return parts.join(' ');
+}
+
+const KIND_ORDER: Record<ActionIR['kind'], number> = { navigate: 0, click: 1, input: 2, submit: 3 };
+const STOP_CLIMB_SELECTOR = 'body, main, section, nav, header, footer, form, ul, ol, table, tbody';
+const GENERIC_ACTION_LABEL = /^(view|open|select|choose|edit|delete|remove|cancel|details|more|go|continue)\b/i;
+
+const cssEscape = (s: string) =>
+  typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(s) : s.replace(/["\\]/g, '\\$&');
+
+function associatedLabel(doc: Document, el: HTMLElement): Element | null {
+  const wrapping = el.closest('label');
+  if (wrapping) return wrapping;
+  if (el.id) {
+    const explicit = doc.querySelector(`label[for="${cssEscape(el.id)}"]`);
+    if (explicit) return explicit;
+  }
+  return null;
+}
+
+function resolveRowContainer(doc: Document, el: HTMLElement, keyEl: Element, keyVal: string, peerEls: HTMLElement[]): Element {
+  const role = el.getAttribute('role');
+  if (el.matches('input[type="checkbox"], input[type="radio"]') || role === 'checkbox' || role === 'radio' || role === 'switch') {
+    const lbl = associatedLabel(doc, el);
+    if (lbl && textOf(lbl, el).trim()) return lbl;
+  }
+
+  const containsOtherPeer = (container: Element): boolean =>
+    peerEls.some((other) => other !== el && container.contains(other) && other.closest('[data-fd-key]')?.getAttribute('data-fd-key') !== keyVal);
+
+  if (keyEl !== el && textOf(keyEl, el).trim()) return keyEl;
+
+  const semantic = el.closest('li, tr, article, [role="listitem"], [role="row"]');
+  if (semantic && !containsOtherPeer(semantic)) return semantic;
+
+  for (let anc = el.parentElement; anc && !anc.matches(STOP_CLIMB_SELECTOR); anc = anc.parentElement) {
+    if (containsOtherPeer(anc)) break;
+    if (anc.querySelector('h1, [role="tablist"]')) break;
+    const keyedChildren = [...anc.children].filter((ch) => {
+      const k = ch.getAttribute('data-fd-key') ?? ch.querySelector('[data-fd-key]')?.getAttribute('data-fd-key');
+      return k != null && k !== keyVal;
+    });
+    if (keyedChildren.length > 0) break;
+
+    const actionControls = new Set<Element>([...anc.querySelectorAll('button, [role="button"], a[data-fd-id], input')]);
+    actionControls.add(el);
+    if (textOf(anc, actionControls).trim()) return anc;
+  }
+
+  return associatedLabel(doc, el) ?? keyEl;
+}
+
+function computeRowText(row: Element, el: HTMLElement, allKeyed: { el: HTMLElement; row: Element }[], actionName: string, max: number): string {
+  const ownText = textOf(el).replace(/\s+/g, ' ').trim();
+  const peerTexts = allKeyed.map((x) => textOf(x.el).replace(/\s+/g, ' ').trim().toLowerCase()).filter(Boolean);
+  const repeatedTrigger = allKeyed.length >= 2 && new Set(peerTexts).size <= 1;
+  const actionWords = actionName.replace(/^(go_to|select|choose|open|toggle)_/, '').replace(/_\d+$/, '').replace(/_/g, ' ');
+  const isBoilerplateTrigger =
+    repeatedTrigger ||
+    (ownText.length > 0 && (ownText.toLowerCase() === actionWords || GENERIC_ACTION_LABEL.test(ownText)));
+
+  const exclusions = new Set<Element>();
+  if (isBoilerplateTrigger && row !== el) exclusions.add(el);
+  for (const ctrl of row.querySelectorAll('button, [role="button"]')) {
+    if (ctrl !== el) exclusions.add(ctrl);
+  }
+
+  const stripped = squeeze(textOf(row, exclusions), max);
+  if (stripped) return stripped;
+  const fallback = squeeze(textOf(row), max);
+  if (fallback) return fallback;
+  return squeeze(el.getAttribute('aria-label') ?? el.getAttribute('title') ?? '', max);
 }
 
 /**
@@ -54,40 +148,74 @@ export class StateTracker {
     const pathname = loc?.pathname ?? '/';
     const query = Object.fromEntries(new URLSearchParams(loc?.search ?? ''));
 
-    let routeId: string | undefined;
-    let params: Record<string, string> = {};
-    for (const r of manifest?.routes ?? []) {
-      const m = matchRoute(r.path, pathname);
-      if (m && (!routeId || !r.path.includes('*'))) {
-        routeId = r.id;
-        params = m;
-        if (!r.path.includes('*')) break;
-      }
-    }
+    const current = findRoute(manifest?.routes ?? [], pathname);
+    const routeId = current?.route.id;
+    const params = current?.params ?? {};
 
     const tools: string[] = [];
     const items: Record<string, JsonValue> = {};
     const more: Record<string, JsonValue> = {};
     const disabled: string[] = [];
     const errors: Record<string, JsonValue> = {};
-    for (const a of manifest?.actions ?? []) {
+    const orderedActions = [...(manifest?.actions ?? [])].sort(
+      (a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.name.localeCompare(b.name),
+    );
+    const describedRowKeys = new Map<Element, Set<string>>();
+
+    for (const a of orderedActions) {
       if (a.guardrails.ignore) continue;
       if (a.routeId && a.routeId !== routeId && manifest?.routes.some((r) => r.id === a.routeId)) continue;
       const els = this.visible(`[data-fd-id="${a.bindingId}"]`) as HTMLElement[];
       if (els.length === 0) continue;
       tools.push(a.name);
       if (els.every((el) => (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true')) disabled.push(a.name);
-      const keyed = els.map((el) => ({ el, row: el.closest('[data-fd-key]') })).filter((x) => x.row);
-      if (keyed.length) {
-        items[a.name] = keyed.slice(0, maxItems).map(({ el, row }) => {
-          // The trigger's own label ("View details") is the same on every row: leave it out.
-          const entry: Record<string, JsonValue> = { key: row!.getAttribute('data-fd-key')!, text: squeeze(textOf(row, el).trim() ? textOf(row, el) : textOf(row), max) };
-          const pressed = el.getAttribute('aria-pressed') ?? el.getAttribute('aria-selected') ?? row!.getAttribute('aria-selected');
-          if (pressed === 'true') entry.pressed = true;
+
+      const rawKeyed = els
+        .map((el) => ({ el, keyEl: el.closest('[data-fd-key]') }))
+        .filter((x): x is { el: HTMLElement; keyEl: Element } => !!x.keyEl)
+        .map(({ el, keyEl }) => {
+          const key = keyEl.getAttribute('data-fd-key')!;
+          const row = resolveRowContainer(this.doc, el, keyEl, key, els);
+          return { el, keyEl, key, row };
+        });
+
+      if (rawKeyed.length) {
+        // Deduplicate entries with the same key within a single tool (e.g. card image link + title link).
+        const byKey = new Map<string, { el: HTMLElement; row: Element; text: string; pressed: boolean }>();
+        for (const { el, key, row } of rawKeyed) {
+          const text = computeRowText(row, el, rawKeyed, a.name, max);
+          const pressedAttr =
+            el.getAttribute('aria-pressed') ??
+            el.getAttribute('aria-selected') ??
+            (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio') ? String(el.checked) : null) ??
+            row.getAttribute('aria-selected');
+          const pressed = pressedAttr === 'true';
+          const prev = byKey.get(key);
+          if (!prev || (!prev.text && text) || (text.length > prev.text.length && prev.text === squeeze(textOf(prev.el), max))) {
+            byKey.set(key, { el, row, text, pressed: pressed || (prev?.pressed ?? false) });
+          } else if (pressed) {
+            prev.pressed = true;
+          }
+        }
+
+        const uniqueEntries = [...byKey.entries()];
+        items[a.name] = uniqueEntries.slice(0, maxItems).map(([key, { el, row, text, pressed }]) => {
+          let rowKeys = describedRowKeys.get(row);
+          const alreadyDescribedOnSharedRow = row !== el && !!rowKeys?.has(key);
+          if (row !== el && text) {
+            if (!rowKeys) {
+              rowKeys = new Set();
+              describedRowKeys.set(row, rowKeys);
+            }
+            rowKeys.add(key);
+          }
+          const entry: Record<string, JsonValue> = alreadyDescribedOnSharedRow ? { key } : { key, text };
+          if (pressed) entry.pressed = true;
           return entry;
         });
-        if (keyed.length > maxItems) more[a.name] = keyed.length - maxItems;
+        if (uniqueEntries.length > maxItems) more[a.name] = uniqueEntries.length - maxItems;
       }
+
       if (a.kind === 'submit') {
         const form = els[0]!.closest('form') ?? els[0]!;
         const bad = [...form.querySelectorAll('[aria-invalid="true"]')].map((f) => squeeze(textOf(f.closest('label') ?? f.parentElement) || f.getAttribute('name'), max));
@@ -102,6 +230,11 @@ export class StateTracker {
     const headings = this.visible('h1, h2').map((h) => squeeze(textOf(h), max)).filter(Boolean).slice(0, 8);
     if (headings.length) data.headings = headings;
     const messages = this.visible('[role="alert"], [role="status"], [aria-live="polite"], [aria-live="assertive"]')
+      .filter((m) => {
+        if (m.getAttribute('role') === 'alert') return true;
+        const raw = textOf(m).trim();
+        return !/^[+-]?\d+(\.\d+)?$/.test(raw);
+      })
       .map((m) => squeeze(textOf(m), max))
       .filter(Boolean);
     if (messages.length) data.messages = [...new Set(messages)];

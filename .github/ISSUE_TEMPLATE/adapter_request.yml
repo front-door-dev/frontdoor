@@ -1,0 +1,30 @@
+name: Adapter or library support
+description: Request or propose support for a framework, router, form library, or UI kit
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Framework adapter (Next.js, Angular, Vue/Nuxt, SvelteKit, ...)
+        - Router (TanStack Router, Remix, ...)
+        - Form / validation library (Formik, TanStack Form, Valibot, Yup, ...)
+        - UI component kit (Radix / shadcn, MUI, Headless UI, ...)
+        - Bundler (Webpack, Rspack, Rsbuild, ...)
+    validations:
+      required: true
+  - type: input
+    id: library
+    attributes:
+      label: Library name & version
+      placeholder: "e.g. TanStack Form v1 + Valibot"
+    validations:
+      required: true
+  - type: textarea
+    id: pattern
+    attributes:
+      label: Representative code snippet
+      description: Show how routes, forms, or interactive controls look in your app so we can add a conformance fixture
+    validations:
+      required: true
