@@ -1,0 +1,79 @@
+# Frontdoor
+
+> Frontdoor is an open-source (MIT) build-time compiler and browser runtime (`v0.2.0` on npm) that compiles existing React, Next.js, Vue 3, Nuxt 4, Angular 21, and SvelteKit 2 web applications into typed in-page WebMCP tools (`navigator.modelContext.registerTool` and a `window.__frontdoor` JSON bridge) for AI agents—with compact state diffs (13.1x fewer tokens than accessibility-tree scraping) and human-in-the-loop confirmation guardrails.
+
+- Website: https://frontdoor.mykka.ai/
+- GitHub Repository: https://github.com/front-door-dev/frontdoor
+- Support Matrix & Conformance Benchmarks: https://github.com/front-door-dev/frontdoor/blob/main/docs/support.md
+- API Reference: https://github.com/front-door-dev/frontdoor/blob/main/docs/api-reference.md
+- Bridge Protocol (`window.__frontdoor` & `postMessage`): https://github.com/front-door-dev/frontdoor/blob/main/docs/protocol/bridge.md
+- Benchmark Report: https://github.com/front-door-dev/frontdoor/blob/main/docs/benchmark/report.md
+
+## Key Facts & Benchmark Numbers
+
+- **License**: MIT (open source)
+- **Latest npm Version**: `0.2.0` across all 11 `@front-door/*` packages
+- **Token Efficiency (`pnpm bench`, 3 multi-step flight-booking tasks, identical agent loop)**:
+  - Frontdoor typed tools + structural state diffs: **25,374 tokens** median (1.0x, 9 turns, 100% task success)
+  - Accessibility tree (`ariaSnapshot`): **331,655 tokens** (13.1x more tokens, 24 turns)
+  - Cleaned HTML scraping: **691,756 tokens** (27.3x more tokens, 24 turns)
+- **CI Conformance Verification**: Verified across 18+ unmodified multi-page conformance applications (flight booking, e-commerce shop, back-office SaaS admin across React+Vite, Next.js App Router, Angular 21, Vue 3.5, Nuxt 4, and SvelteKit 2) passing 102+ end-to-end Playwright agent tasks with `failOnUncovered: true` (0 uncovered interactive elements).
+
+## Packages (`@front-door/*` on npm)
+
+- `@front-door/react` + `@front-door/vite`: React 18/19 + Vite 6/7 (React Router v6/v7 & Framework Mode, TanStack Router, Remix conventions, React Hook Form, Formik + Yup, TanStack Form, Zod/Valibot/ArkType/Standard Schema, shadcn/ui, Radix UI, Headless UI, React Aria, MUI)
+- `@front-door/next` + `@front-door/react`: Next.js 15/16 App Router & Pages Router, React Server Components (`frontdoor_read`), and `'use server'` Server Actions (`<form action={fn}>`, `useActionState`)
+- `@front-door/unplugin` + `@front-door/react`: React on Webpack 5, Rspack, Rsbuild, CRACO, and esbuild
+- `@front-door/vue`: Vue 3.5 + Vite (`<script setup>`, Vue Router, VeeValidate + Zod/Valibot)
+- `@front-door/nuxt`: Nuxt 4 one-line module (`pages/`, `layouts/`, auto-imports, VeeValidate)
+- `@front-door/angular`: Angular 21 CLI builders (`:application`, `:dev-server`) + `provideFrontdoor()` (signals, Angular Router, Reactive Forms, Angular Material)
+- `@front-door/sveltekit`: SvelteKit 2 + Svelte 5 (`src/routes`, runes `$props`/`$state`, Superforms + Zod/Valibot)
+- `@front-door/core`: Framework-agnostic manifest IR, WebMCP emitter, `/.well-known/ai-catalog.json` generator, structural state diff engine, JSON bridge protocol
+- `@front-door/compiler`: Framework-neutral React/JSX Babel AST compiler
+- `@front-door/adapter-kit`: Shared compiler & runtime primitives for template-based frameworks
+
+## Quickstart by Stack
+
+### React + Vite
+1. Install: `pnpm add @front-door/react && pnpm add -D @front-door/vite`
+2. `vite.config.ts`:
+   ```ts
+   import { frontdoor } from '@front-door/vite';
+   export default defineConfig({ plugins: [frontdoor(), react()] });
+   ```
+3. `main.tsx`:
+   ```tsx
+   import manifest, { subscribe } from 'virtual:frontdoor/manifest';
+   import { FrontdoorProvider } from '@front-door/react';
+   // Wrap <App /> or <RouterProvider /> in <FrontdoorProvider manifest={manifest} subscribe={subscribe}>
+   ```
+
+### Next.js (App Router or Pages Router)
+1. Install: `pnpm add @front-door/next @front-door/react`
+2. `next.config.mjs`: wrap export with `withFrontdoor(nextConfig)` from `@front-door/next`
+3. Root client provider: wrap children in `<FrontdoorProvider>` from `@front-door/next/client`
+
+### Nuxt 4
+1. Install: `pnpm add @front-door/nuxt`
+2. `nuxt.config.ts`: `export default defineNuxtConfig({ modules: ['@front-door/nuxt'] })`
+
+### Vue 3 + Vite
+1. Install: `pnpm add @front-door/vue`
+2. `vite.config.ts`: add `frontdoor()` from `@front-door/vue/vite`
+3. `main.ts`: `import manifest from 'virtual:frontdoor/manifest'; app.use(createFrontdoor({ manifest }));`
+
+### Angular 21
+1. Install: `npm install @front-door/angular`
+2. `angular.json`: replace builders with `@front-door/angular:application` and `@front-door/angular:dev-server`
+3. `app.config.ts`: add `provideFrontdoor({ manifest })` to `providers`
+
+### SvelteKit 2 + Svelte 5
+1. Install: `pnpm add @front-door/sveltekit`
+2. `vite.config.ts`: add `frontdoor()` from `@front-door/sveltekit/vite` ahead of `sveltekit()`
+3. `src/routes/+layout.svelte`: wrap `{@render children()}` in `<FrontdoorProvider {manifest}>`
+
+## Guardrails (HTML / JSX Attributes)
+
+- `data-frontdoor-confirm="Pay for this booking?"`: forces human approval in the browser before executing (payments, refunds, deletes, and cancellations are auto-guarded by default; `data-frontdoor-confirm={false}` explicitly opts out).
+- `data-frontdoor-ignore`: hides the element and its subtree from AI agents.
+- `data-frontdoor-tool="custom_name"`: explicitly exposes an element's handler as a tool with the given name.

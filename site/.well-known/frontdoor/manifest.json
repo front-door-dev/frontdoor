@@ -1,0 +1,78 @@
+{
+  "irVersion": "0.1",
+  "app": {
+    "name": "Frontdoor",
+    "description": "Build-time compiler and browser runtime that turns React, Next.js, Vue, Nuxt, Angular, and SvelteKit apps into typed WebMCP tools for AI agents.",
+    "version": "0.2.0",
+    "framework": "static-html"
+  },
+  "routes": [
+    {
+      "id": "route:/",
+      "path": "/",
+      "title": "Frontdoor — WebMCP Compiler for AI Agents",
+      "params": []
+    },
+    {
+      "id": "route:/privacy.html",
+      "path": "/privacy.html",
+      "title": "Privacy Notice",
+      "params": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "action:apply_as_design_partner",
+      "name": "apply_as_design_partner",
+      "description": "Fill in and submit the design-partner application form on /.",
+      "kind": "submit",
+      "routeId": "route:/",
+      "bindingId": "fd-site-signup",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Work email"
+          },
+          "company": {
+            "type": "string",
+            "description": "Company name"
+          },
+          "stack": {
+            "type": "string",
+            "enum": [
+              "React + Vite",
+              "Next.js",
+              "React (Webpack / Rsbuild / Remix)",
+              "Vue / Nuxt",
+              "Angular",
+              "SvelteKit",
+              "Other"
+            ],
+            "default": "React + Vite"
+          },
+          "useCase": {
+            "type": "string",
+            "description": "What should agents be able to do in your app?"
+          },
+          "partner": {
+            "type": "boolean",
+            "default": false,
+            "description": "Opt in to a 30-minute design-partner call"
+          }
+        },
+        "required": [
+          "email",
+          "company"
+        ],
+        "additionalProperties": false
+      },
+      "guardrails": {
+        "confirm": true,
+        "confirmMessage": "Submit your design-partner inquiry to Frontdoor?"
+      }
+    }
+  ]
+}
