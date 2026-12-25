@@ -1,11 +1,14 @@
 # Frontdoor
 
 [![CI](https://github.com/front-door-dev/frontdoor/actions/workflows/ci.yml/badge.svg)](https://github.com/front-door-dev/frontdoor/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@front-door/core)](https://www.npmjs.com/package/@front-door/core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**FastAPI for the agentic web.** Frontdoor compiles your existing React app into
+**FastAPI for the agentic web.** Frontdoor compiles your existing React, Next.js, Vue, Nuxt, Angular, or SvelteKit app into
 [WebMCP](https://github.com/webmachinelearning/webmcp) tools that AI agents can call directly.
 You don't write hooks, tool definitions or a separate API.
+
+![Side-by-side demo: accessibility-tree scraping agent vs Frontdoor typed tools with human payment approval](docs/benchmark/demo.gif)
 
 ```
 SkyBook (sample app) · 3 booking tasks · same model, loop and prompt
